@@ -1,0 +1,10 @@
+{
+  "name": "bistro-definitivo",
+  "version": "1.0.0",
+  "description": "Bistrô Definitivo - Site e Painel Admin",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

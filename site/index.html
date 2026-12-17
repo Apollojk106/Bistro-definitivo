@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eee5d4">
+  <meta name="description" content="Bistrô 3 Irmãos: comida feita com carinho e sabor de casa. Conheça nosso espaço e fale com a gente pelo Instagram.">
+  <title>Bistrô 3 Irmãos | Sabor de casa</title>
+  <style>
+    :root{color-scheme:light;--paper:#eee5d4;--ink:#1c1917;--green:#8f2930;--orange:#8f2930;--muted:color-mix(in srgb,var(--ink) 62%,transparent);--line:#d9cfbd;--serif:Georgia,'Times New Roman',serif;--sans:Arial,Helvetica,sans-serif}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;background:var(--paper)}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+    a{color:inherit}
+    .topline{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 5vw;background:var(--ink);color:var(--paper);font-size:.76rem;letter-spacing:.07em}
+    .topline p{margin:0}
+    .topline strong{color:#8f2930;font-weight:600}
+    header{height:88px;padding:0 5vw;display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:.8rem;font-family:var(--serif);font-size:1.7rem;line-height:1.05;text-decoration:none;letter-spacing:-.04em}
+    .brand-logo{display:block;width:62px;height:62px;object-fit:cover;background:var(--ink)}
+    .brand small{display:block;margin-top:.32rem;font: .62rem var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+    nav{display:flex;align-items:center;gap:clamp(.8rem,2.5vw,2.4rem)}
+    nav a{text-decoration:none;font-size:.85rem}
+    nav a:hover,.text-link:hover{color:var(--orange)}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.7rem 1.2rem;background:var(--green);color:#fff;text-decoration:none;font-size:.82rem;font-weight:700;letter-spacing:.02em;transition:background .2s ease}
+    .button:hover{background:var(--ink)}
+    .hero{position:relative;min-height:min(690px,78vh);display:flex;align-items:flex-end;overflow:hidden;background:#1c1917 url('./images/ambiente.webp') center 54%/cover no-repeat;color:#fff}
+    .hero:before{position:absolute;inset:0;content:"";background:linear-gradient(90deg,rgba(28,25,23,.72),rgba(28,25,23,.30) 64%,rgba(28,25,23,.12))}
+    .hero-copy{position:relative;max-width:790px;padding:clamp(2rem,8vw,7.5rem) 8vw}
+    .eyebrow{margin:0 0 1rem;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--orange)}
+    .hero .eyebrow{color:#eee5d4}
+    h1,h2,h3,p{margin-top:0}
+    h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.08}
+    h1{max-width:720px;margin-bottom:1.2rem;font-size:clamp(3.5rem,8.5vw,7.5rem);letter-spacing:-.055em;text-wrap:balance}
+    .hero-copy>p:not(.eyebrow){max-width:440px;margin-bottom:2rem;color:var(--paper);font-size:1.06rem}
+    .hero .button{background:var(--paper);color:var(--ink)}
+    .hero .button:hover{background:var(--orange);color:#fff}
+    .intro{padding:clamp(4rem,9vw,8rem) 8vw;display:grid;grid-template-columns:.8fr 1.2fr;gap:8vw;align-items:start}
+    .intro h2{max-width:460px;font-size:clamp(2.7rem,5vw,5rem);letter-spacing:-.045em}
+    .intro-copy{max-width:590px;padding-top:2.1rem;color:var(--muted)}
+    .intro-copy p{margin-bottom:1.1rem}
+    .text-link{display:inline-block;margin-top:.5rem;color:var(--green);font-size:.85rem;font-weight:700;text-underline-offset:4px}
+    .menu-section{padding:clamp(3.5rem,7vw,6rem) 8vw;background:#e3d9c7}
+    .section-heading{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:2.6rem}
+    .section-heading h2{margin:0;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:-.04em}
+    .section-heading p{max-width:310px;margin:0;color:var(--muted);font-size:.9rem}
+    .menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem}
+    .dish{min-width:0}
+    .dish-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#d9cfbd}
+    .dish-info{padding:1rem 0 1.35rem}
+    .dish h3{margin:0 0 .35rem;font-size:1.55rem}
+    .dish p{margin:0;color:var(--muted);font-size:.88rem}
+    .dish .text-link{margin-top:.9rem}
+    .story{position:relative;min-height:430px;display:grid;grid-template-columns:1fr 1fr;background:var(--green);color:#fff;overflow:hidden}
+    .story-photo{display:block;width:100%;height:100%;min-height:430px;object-fit:cover;background:#1c1917}
+    .story-copy{align-self:center;max-width:600px;padding:clamp(2.2rem,7vw,6rem)}
+    .story-copy h2{margin-bottom:1.2rem;font-size:clamp(2.7rem,5vw,4.6rem);letter-spacing:-.045em}
+    .story-copy>p:not(.eyebrow){max-width:460px;color:var(--paper)}
+    .gallery{padding:clamp(4rem,8vw,7rem) 5vw}
+    .gallery .section-heading{padding:0 3vw}
+    .gallery-grid{display:grid;grid-template-columns:1.1fr .9fr 1fr;gap:.8rem}
+    .gallery-grid img{display:block;width:100%;height:clamp(220px,31vw,440px);object-fit:cover;background:#d9cfbd}
+    .visit{padding:clamp(3rem,7vw,6rem) 8vw;background:#e3d9c7;display:grid;grid-template-columns:.8fr 1.2fr;align-items:center;gap:clamp(2rem,6vw,5rem)}
+    .visit h2{margin:0 0 .8rem;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:-.04em}
+    .visit p{max-width:470px;margin:0;color:var(--muted)}
+    .map-frame{min-height:310px;background:var(--paper);border:1px solid var(--line)}
+    .map-frame summary{min-height:310px;display:flex;align-items:center;justify-content:center;padding:1.5rem;color:var(--ink);font-weight:700;cursor:pointer;list-style:none;text-align:center}
+    .map-frame summary::-webkit-details-marker{display:none}
+    .map-frame summary span{display:block}
+    .map-frame summary small{display:block;margin-top:.45rem;color:var(--muted);font-weight:400}
+    .map-frame[open] summary{min-height:auto;padding:.8rem;border-bottom:1px solid var(--line)}
+    .map-frame iframe{display:block;width:100%;height:310px;border:0}
+    .contact-section{padding:clamp(3.5rem,7vw,6rem) 8vw;background:var(--ink);color:var(--paper)}
+    .contact-section .eyebrow{color:#d6817b}
+    .contact-section h2{margin:0 0 1.5rem;font-size:clamp(2.7rem,5vw,4.5rem);letter-spacing:-.04em}
+    .contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem;border-top:1px solid #ffffff38;padding-top:1.5rem}
+    .contact-grid h3{margin:0 0 .5rem;font:700 .75rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#d6817b}
+    .contact-grid p,.contact-grid a{margin:0;color:var(--paper);font-size:.94rem}
+    .contact-grid a{text-underline-offset:4px}
+    footer{padding:2rem 5vw;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.79rem;color:var(--muted)}
+    footer p{margin:0}
+    .floating-link{display:none}
+    a:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+    @media(max-width:760px){
+      .topline{font-size:.68rem}
+      header{height:76px}
+      nav a:not(.button){display:none}
+      nav .button{min-height:42px;padding:.55rem .8rem;font-size:.76rem}
+      .hero{min-height:76svh;background-position:58% center}
+      .hero-copy{padding:3rem 7vw 4rem}
+      h1{font-size:clamp(3.6rem,16vw,6rem)}
+      .intro{grid-template-columns:1fr;gap:.5rem;padding:4rem 7vw}
+      .intro-copy{padding-top:.5rem}
+      .section-heading{align-items:start;flex-direction:column;gap:.8rem}
+      .menu-section{padding:3.7rem 7vw}
+      .menu-grid{grid-template-columns:1fr;gap:1rem}
+      .dish-photo{aspect-ratio:1.35}
+      .story{grid-template-columns:1fr}
+      .story-photo{min-height:300px;height:60vw;max-height:420px}
+      .story-copy{padding:3rem 7vw}
+      .gallery{padding:4rem 5vw}
+      .gallery-grid{grid-template-columns:1fr 1fr}
+      .gallery-grid img{height:46vw}
+      .gallery-grid img:last-child{display:none}
+      .visit{grid-template-columns:1fr;padding:3.5rem 7vw}
+      .map-frame,.map-frame summary{min-height:260px}
+      .map-frame iframe{height:260px}
+      .contact-grid{grid-template-columns:1fr;gap:1.4rem}
+      footer{align-items:flex-start;flex-direction:column;padding:1.8rem 7vw 5.5rem}
+      .floating-link{position:fixed;z-index:5;right:1rem;bottom:1rem;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;background:var(--green);color:#fff;text-decoration:none;font-size:.82rem;font-weight:700;box-shadow:0 4px 18px #18251d33}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <div class="topline" aria-label="Informações do restaurante">
+    <p><strong>Bistrô de família</strong></p>
+    <p>Consulte endereço e horário pelo Instagram</p>
+  </div>
+  <header>
+    <a class="brand" href="#inicio" aria-label="Bistrô 3 Irmãos, início"><img class="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/508412544_18070013552297671_1132536971413828210_n-ADAYxUrrDig2l8NS20ZKYgd0Fi1cKF.jpg" alt="Logo do Bistrô 3 Irmãos, Restaurante & Bar"><span>Bistrô 3 Irmãos<small>Restaurante &amp; Bar</small></span></a>
+    <nav aria-label="Navegação principal">
+      <a href="#sobre">O bistrô</a>
+      <a href="#destaques">Destaques</a>
+      <a href="#localizacao">Como chegar</a>
+      <a href="#contato">Contato</a>
+      <a class="button" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Fale com a gente</a>
+    </nav>
+  </header>
+  <main id="inicio">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Bistrô 3 Irmãos</p>
+        <h1 id="hero-title">Tem lugar à mesa.</h1>
+        <p>Comida feita com carinho, conversa boa e aquele sabor que dá vontade de voltar.</p>
+        <a class="button" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Conheça nosso Instagram</a>
+      </div>
+    </section>
+    <section class="intro" id="sobre" aria-labelledby="about-title">
+      <div>
+        <p class="eyebrow">Feito em família</p>
+        <h2 id="about-title">Um bistrô para se sentir em casa.</h2>
+      </div>
+      <div class="intro-copy">
+        <p>O Bistrô 3 Irmãos é um convite para chegar sem pressa, compartilhar a mesa e aproveitar uma boa refeição.</p>
+        <p>Da cozinha ao atendimento, cada detalhe é preparado com cuidado. Venha conhecer nosso cantinho e descubra os sabores que fazem parte da nossa história.</p>
+        <a class="text-link" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Veja mais no Instagram</a>
+      </div>
+    </section>
+    <section class="menu-section" id="destaques" aria-labelledby="menu-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Da nossa cozinha</p><h2 id="menu-title">Feito para aproveitar.</h2></div>
+        <p>Confira o cardápio e os pratos do dia diretamente com a gente.</p>
+      </div>
+      <div class="menu-grid">
+        <article class="dish">
+          <img class="dish-photo" src="./images/prato-1.webp" alt="Prato em destaque do Bistrô 3 Irmãos" loading="lazy">
+          <div class="dish-info"><h3>Um clássico da casa</h3><p>Consulte o prato e a disponibilidade do dia.</p><a class="text-link" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Pergunte pelo Instagram</a></div>
+        </article>
+        <article class="dish">
+          <img class="dish-photo" src="./images/prato-2.webp" alt="Prato preparado na cozinha do bistrô" loading="lazy">
+          <div class="dish-info"><h3>Sabores para compartilhar</h3><p>Veja as opções disponíveis no nosso cardápio.</p><a class="text-link" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Pergunte pelo Instagram</a></div>
+        </article>
+        <article class="dish">
+          <img class="dish-photo" src="./images/prato-3.webp" alt="Especial da cozinha do Bistrô 3 Irmãos" loading="lazy">
+          <div class="dish-info"><h3>Uma boa surpresa</h3><p>Fale com a gente para conhecer o especial da casa.</p><a class="text-link" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Pergunte pelo Instagram</a></div>
+        </article>
+      </div>
+    </section>
+    <section class="story" aria-labelledby="story-title">
+      <img class="story-photo" src="./images/familia.webp" alt="O ambiente acolhedor do Bistrô 3 Irmãos" loading="lazy">
+      <div class="story-copy"><p class="eyebrow">Nossa casa</p><h2 id="story-title">A melhor parte é dividir a mesa.</h2><p>Um espaço simples e acolhedor, feito para reunir pessoas queridas em volta de uma refeição caprichada.</p></div>
+    </section>
+    <section class="gallery" aria-labelledby="gallery-title">
+      <div class="section-heading"><div><p class="eyebrow">Um pouquinho da casa</p><h2 id="gallery-title">Momentos à mesa.</h2></div><p>Um gostinho do que você encontra por aqui.</p></div>
+      <div class="gallery-grid">
+        <img src="./images/galeria-1.webp" alt="Detalhe do ambiente do bistrô" loading="lazy">
+        <img src="./images/galeria-2.webp" alt="Uma refeição servida no Bistrô 3 Irmãos" loading="lazy">
+        <img src="./images/galeria-3.webp" alt="Mesa preparada para receber os clientes" loading="lazy">
+      </div>
+    </section>
+    <section class="visit" id="localizacao" aria-labelledby="visit-title">
+      <div><p class="eyebrow">Como chegar</p><h2 id="visit-title">Encontre nosso cantinho.</h2><p>O mapa abre quando você tocar no espaço abaixo. O endereço exato pode ser atualizado quando você nos enviar essa informação.</p><p style="margin-top:1rem"><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Bistr%C3%B4+3+Irm%C3%A3os" target="_blank" rel="noreferrer">Abrir rota no Google Maps</a></p></div>
+      <details class="map-frame">
+        <summary><span>Ver mapa<small>Toque para carregar a busca do Bistrô 3 Irmãos no Google Maps</small></span></summary>
+        <iframe title="Mapa de busca do Bistrô 3 Irmãos no Google Maps" src="https://maps.google.com/maps?q=Bistr%C3%B4%203%20Irm%C3%A3os&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </details>
+    </section>
+    <section class="contact-section" id="contato" aria-labelledby="contact-title">
+      <p class="eyebrow">Vamos conversar</p>
+      <h2 id="contact-title">Fale com o Bistrô.</h2>
+      <div class="contact-grid">
+        <div><h3>Instagram</h3><p><a href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">@bistro3irmaos</a></p></div>
+        <div><h3>Endereço e horário</h3><p>Consulte as informações atualizadas no nosso Instagram.</p></div>
+        <div><h3>Reservas e dúvidas</h3><p><a href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Envie uma mensagem</a></p></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>Bistrô 3 Irmãos · Comida com afeto</p>
+    <p><a href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer">Instagram @bistro3irmaos</a></p>
+  </footer>
+  <a class="floating-link" href="https://www.instagram.com/bistro3irmaos/" target="_blank" rel="noreferrer" aria-label="Fale com o Bistrô 3 Irmãos pelo Instagram">Fale com a gente</a>
+</body>
+</html>

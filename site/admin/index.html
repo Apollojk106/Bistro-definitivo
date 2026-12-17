@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eee5d4">
+  <title>Painel Admin | Bistrô 3 Irmãos</title>
+  <style>
+    :root{color-scheme:light;--paper:#eee5d4;--surface:#faf7f0;--ink:#1c1917;--red:#8f2930;--muted:#716b62;--line:#d9cfbd;--sans:Arial,Helvetica,sans-serif;--serif:Georgia,'Times New Roman',serif}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+    a{color:inherit}
+    .shell{min-height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr)}
+    .sidebar{padding:1.5rem 1.2rem;background:var(--ink);color:var(--paper)}
+    .brand{display:flex;align-items:center;gap:.8rem;padding:.2rem .4rem 1.7rem;text-decoration:none}
+    .brand img{width:58px;height:58px;object-fit:cover;background:var(--ink)}
+    .brand strong{display:block;font-family:var(--serif);font-size:1.05rem;font-weight:400}
+    .brand small{display:block;margin-top:.2rem;color:#d8cdbb;font-size:.67rem;letter-spacing:.12em;text-transform:uppercase}
+    .nav-title{padding:.7rem .6rem .3rem;color:#c9bdac;font-size:.66rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+    .side-nav{display:grid;gap:.35rem}
+    .side-nav a{padding:.68rem .75rem;border-radius:3px;color:var(--paper);text-decoration:none;font-size:.86rem}
+    .side-nav a:hover,.side-nav a:focus-visible{background:#ffffff16}
+    .sidebar-note{margin:2rem .6rem 0;padding-top:1rem;border-top:1px solid #ffffff2b;color:#c9bdac;font-size:.76rem}
+    .main{min-width:0}
+    .topbar{min-height:82px;padding:1rem clamp(1.2rem,4vw,3.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);background:var(--surface)}
+    .topbar p{margin:0;color:var(--muted);font-size:.82rem}
+    .status{padding:.4rem .7rem;border:1px solid var(--line);border-radius:30px;color:var(--muted);font-size:.72rem}
+    .content{max-width:1120px;margin:0 auto;padding:clamp(1.5rem,4vw,3.5rem)}
+    .intro{margin-bottom:2rem}
+    .eyebrow{margin:0 0 .6rem;color:var(--red);font-size:.69rem;font-weight:700;letter-spacing:.17em;text-transform:uppercase}
+    h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.15}
+    h1{margin:0 0 .5rem;font-size:clamp(2.1rem,4vw,3.5rem);letter-spacing:-.04em}
+    .intro>p:last-child{max-width:620px;margin:0;color:var(--muted)}
+    .form-layout{display:grid;gap:1.2rem}
+    .panel{padding:clamp(1.2rem,3vw,2rem);border:1px solid var(--line);background:var(--surface)}
+    .panel-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
+    .panel-heading h2{margin:0 0 .3rem;font-size:1.65rem}
+    .panel-heading p{margin:0;color:var(--muted);font-size:.83rem}
+    .section-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);color:var(--red);font-size:.8rem}
+    .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+    .field{display:grid;gap:.38rem}
+    .field.full{grid-column:1/-1}
+    label{font-size:.8rem;font-weight:700}
+    input,textarea,select{width:100%;padding:.75rem .8rem;border:1px solid var(--line);border-radius:2px;background:#fffdf8;color:var(--ink);font:inherit;font-size:.9rem}
+    input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-offset:2px}
+    textarea{min-height:104px;resize:vertical}
+    .hint{margin:0;color:var(--muted);font-size:.73rem}
+    .photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+    .photo-field{min-width:0;padding:.8rem;border:1px dashed var(--line);background:#f3eee4}
+    .photo-preview{width:100%;aspect-ratio:4/3;margin-bottom:.8rem;background:#e3d9c7;position:relative;overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:.76rem;text-align:center}
+    .photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+    .photo-preview .current-badge{position:absolute;top:.4rem;right:.4rem;background:var(--red);color:#fff;padding:.15rem .4rem;border-radius:2px;font-size:.55rem;font-weight:700}
+    .photo-field label{display:block;margin-bottom:.45rem}
+    input[type=file]{padding:.5rem;background:var(--surface);font-size:.74rem}
+    .actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.3rem}
+    .note{max-width:650px;margin:0;color:var(--muted);font-size:.76rem}
+    .button{min-height:46px;padding:.7rem 1.2rem;border:0;background:var(--red);color:#fff;font:700 .82rem var(--sans);cursor:pointer}
+    .button:hover{background:var(--ink)}
+    .button:disabled{opacity:.6;cursor:not-allowed}
+    .msg{padding:.7rem 1rem;border-radius:2px;font-size:.8rem;margin-top:.5rem;display:none}
+    .msg.success{display:block;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9}
+    .msg.error{display:block;background:#fdeaea;color:#c62828;border:1px solid #f5c6cb}
+    .upload-btn{width:100%;margin-top:.5rem}
+    @media(max-width:1000px){.photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:780px){.shell{grid-template-columns:1fr}.sidebar{padding:1rem}.brand{padding:0 0 .9rem}.brand img{width:48px;height:48px}.side-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.side-nav a{padding:.55rem .35rem;text-align:center;font-size:.73rem}.nav-title,.sidebar-note{display:none}.topbar{min-height:64px}.content{padding:1.4rem 1rem 2rem}}
+    @media(max-width:540px){.fields,.photos{grid-template-columns:1fr}.actions{align-items:stretch;flex-direction:column}.button{width:100%}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Navegação do painel">
+      <a class="brand" href="#inicio">
+        <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/508412544_18070013552297671_1132536971413828210_n-ADAYxUrrDig2l8NS20ZKYgd0Fi1cKF.jpg" alt="Logo do Bistrô 3 Irmãos, Restaurante & Bar">
+        <span><strong>Bistrô 3 Irmãos</strong><small>Painel administrativo</small></span>
+      </a>
+      <p class="nav-title">Conteúdo do site</p>
+      <nav class="side-nav">
+        <a href="#informacoes">Informações</a>
+        <a href="#apresentacao">Apresentação</a>
+        <a href="#fotos">Fotos</a>
+      </nav>
+      <p class="sidebar-note">Área de edição do site do restaurante</p>
+    </aside>
+    <main class="main" id="inicio">
+      <header class="topbar"><p>Administração / Conteúdo</p><span class="status" id="status">Verificando conexão…</span></header>
+      <div class="content">
+        <div class="intro">
+          <p class="eyebrow">Bistrô 3 Irmãos</p>
+          <h1>Editar conteúdo</h1>
+          <p>Altere os textos e escolha fotos para as áreas do site. As fotos são salvas substituindo os arquivos originais (mesmo nome).</p>
+        </div>
+        <form class="form-layout" id="admin-form">
+          <section class="panel" id="informacoes" aria-labelledby="info-title">
+            <div class="panel-heading"><div><h2 id="info-title">Informações do restaurante</h2><p>Dados principais exibidos no site.</p></div><span class="section-mark" aria-hidden="true">A</span></div>
+            <div class="fields">
+              <div class="field"><label for="restaurant-name">Nome do restaurante</label><input id="restaurant-name" name="restaurant-name" value="Bistrô 3 Irmãos"></div>
+              <div class="field"><label for="instagram">Instagram</label><input id="instagram" name="instagram" value="@bistro3irmaos"></div>
+              <div class="field"><label for="address">Endereço</label><input id="address" name="address" placeholder="Rua, número, bairro e cidade"></div>
+              <div class="field"><label for="phone">Telefone ou WhatsApp</label><input id="phone" name="phone" type="tel" placeholder="(00) 00000-0000"></div>
+              <div class="field full"><label for="hours">Horário de funcionamento</label><textarea id="hours" name="hours" placeholder="Ex.: Terça a domingo, das 11h às 22h"></textarea></div>
+            </div>
+          </section>
+          <section class="panel" id="apresentacao" aria-labelledby="presentation-title">
+            <div class="panel-heading"><div><h2 id="presentation-title">Textos da página</h2><p>Personalize a mensagem e os destaques.</p></div><span class="section-mark" aria-hidden="true">B</span></div>
+            <div class="fields">
+              <div class="field full"><label for="headline">Título principal (Hero)</label><input id="headline" name="headline" placeholder="Uma frase curta para receber seus clientes"></div>
+              <div class="field full"><label for="about">Sobre o bistrô</label><textarea id="about" name="about" placeholder="Conte um pouco sobre o restaurante e sua história"></textarea></div>
+              <div class="field"><label for="dish-one">Destaque 1</label><input id="dish-one" name="dish-one" placeholder="Nome do prato ou produto"></div>
+              <div class="field"><label for="dish-two">Destaque 2</label><input id="dish-two" name="dish-two" placeholder="Nome do prato ou produto"></div>
+              <div class="field"><label for="dish-three">Destaque 3</label><input id="dish-three" name="dish-three" placeholder="Nome do prato ou produto"></div>
+              <div class="field"><label for="map">Link do Google Maps</label><input id="map" name="map" type="url" placeholder="https://maps.google.com/..."></div>
+            </div>
+          </section>
+          <section class="panel" id="fotos" aria-labelledby="photos-title">
+            <div class="panel-heading"><div><h2 id="photos-title">Fotos do site</h2><p>Substitua cada foto enviando um novo arquivo. O nome do arquivo original é mantido para que o site atualize automaticamente.</p></div><span class="section-mark" aria-hidden="true">C</span></div>
+            <div class="photos" id="photos-grid"></div>
+          </section>
+          <div class="actions">
+            <div id="msg" class="msg"></div>
+            <button class="button upload-btn" type="button" id="save-btn">Salvar todas as alterações</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script>
+    // Caminho base: imagens estão em site/admin/images/
+    const IMG_BASE = '/admin/images/';
+
+    const PHOTO_CONFIG = [
+      { name: 'ambiente.webp',  label: 'Foto de capa (Hero)',  hint: 'Imagem de fundo da seção principal. Paisagem funciona melhor.' },
+      { name: 'prato-1.webp',   label: 'Prato 1 (Destaque)',   hint: 'Primeiro prato em destaque no cardápio.' },
+      { name: 'prato-2.webp',   label: 'Prato 2 (Destaque)',   hint: 'Segundo prato em destaque no cardápio.' },
+      { name: 'prato-3.webp',   label: 'Prato 3 (Destaque)',   hint: 'Terceiro prato em destaque no cardápio.' },
+      { name: 'familia.webp',   label: 'Foto "Nossa casa"',    hint: 'Foto da seção de história/ambiente.' },
+      { name: 'galeria-1.webp', label: 'Galeria 1',            hint: 'Primeira foto da galeria.' },
+      { name: 'galeria-2.webp', label: 'Galeria 2',            hint: 'Segunda foto da galeria.' },
+      { name: 'galeria-3.webp', label: 'Galeria 3',            hint: 'Terceira foto da galeria.' }
+    ];
+
+    const photosGrid = document.getElementById('photos-grid');
+    const msgEl = document.getElementById('msg');
+    const saveBtn = document.getElementById('save-btn');
+    const statusEl = document.getElementById('status');
+
+    function imgUrl(name) {
+      return IMG_BASE + name + '?v=' + Date.now();
+    }
+
+    function renderPhotoFields() {
+      photosGrid.innerHTML = '';
+      PHOTO_CONFIG.forEach((cfg, idx) => {
+        const div = document.createElement('div');
+        div.className = 'photo-field';
+        div.innerHTML = `
+          <div class="photo-preview" id="preview-${idx}">
+            <span class="current-badge">Atual</span>
+            <img src="${imgUrl(cfg.name)}" alt="${cfg.label}">
+          </div>
+          <label for="photo-${idx}">${cfg.label}</label>
+          <input type="file" id="photo-${idx}" name="photo-${idx}" accept="image/*" data-filename="${cfg.name}">
+          <p class="hint">${cfg.hint}</p>
+        `;
+        photosGrid.appendChild(div);
+
+        const input = div.querySelector('input[type=file]');
+        const preview = div.querySelector('.photo-preview');
+        input.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            const url = URL.createObjectURL(file);
+            preview.innerHTML = `<span class="current-badge">Nova</span><img src="${url}" alt="${cfg.label}">`;
+          }
+        });
+      });
+    }
+
+    function showMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = 'msg ' + (isError ? 'error' : 'success');
+    }
+
+    async function checkApi() {
+      try {
+        const res = await fetch('/api/health');
+        if (res.ok) {
+          statusEl.textContent = 'Conectado ao servidor';
+          statusEl.style.color = '#2e7d32';
+        } else throw new Error();
+      } catch {
+        statusEl.textContent = 'Modo local (sem API de upload)';
+        statusEl.style.color = '#c62828';
+      }
+    }
+
+    async function uploadPhoto(file, filename) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('filename', filename);
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
+        throw new Error(err.error || 'Falha no upload');
+      }
+      return res.json();
+    }
+
+    saveBtn.addEventListener('click', async () => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Salvando…';
+
+      const filesToUpload = [];
+      PHOTO_CONFIG.forEach((cfg, idx) => {
+        const input = document.getElementById(`photo-${idx}`);
+        if (input.files[0]) {
+          filesToUpload.push({ file: input.files[0], filename: cfg.name, label: cfg.label });
+        }
+      });
+
+      if (filesToUpload.length === 0) {
+        showMsg('Nenhuma foto nova selecionada.', false);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Salvar todas as alterações';
+        return;
+      }
+
+      let successCount = 0;
+      for (const item of filesToUpload) {
+        try {
+          await uploadPhoto(item.file, item.filename);
+          successCount++;
+          showMsg(`${successCount}/${filesToUpload.length} fotos enviadas…`, false);
+        } catch (err) {
+          showMsg(`Erro ao enviar "${item.label}": ${err.message}`, true);
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar todas as alterações';
+          return;
+        }
+      }
+
+      showMsg(`✅ ${successCount} foto(s) atualizada(s) com sucesso! Recarregue o site para ver as mudanças.`, false);
+      renderPhotoFields();
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Salvar todas as alterações';
+    });
+
+    renderPhotoFields();
+    checkApi();
+  </script>
+</body>
+</html>
