@@ -25,7 +25,7 @@ try { bcrypt = require('bcryptjs'); } catch {}
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'site');
-const IMAGES_DIR = path.join(PUBLIC_DIR, 'admin', 'images');
+const IMAGES_DIR = path.join(PUBLIC_DIR, 'images');
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret';

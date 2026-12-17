@@ -574,6 +574,8 @@
     const msgEl = document.getElementById('msg');
     const saveBtn = document.getElementById('save-btn');
     const statusEl = document.getElementById('status');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Verificando acesso…';
 
     function imgUrl(name) {
       return IMG_BASE + name + '?v=' + Date.now();
@@ -638,6 +640,14 @@
     }
 
     saveBtn.addEventListener('click', async () => {
+      // Verifica autenticação antes de permitir upload
+      const authRes = await fetch('/api/me', { credentials: 'include' });
+      if (!authRes.ok) {
+        showMsg('Sessão expirada. Faça login novamente.', true);
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
       saveBtn.disabled = true;
       saveBtn.textContent = 'Salvando…';
 
@@ -678,7 +688,7 @@
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST', credentials: 'include' });
-      window.location.href = '/admin/';
+      window.location.href = '/admin/login.html';
     });
 
     renderPhotoFields();
@@ -688,11 +698,14 @@
     async function checkAuth() {
       try {
         const res = await fetch('/api/me', { credentials: 'include' });
-        if (!res.ok) {
-          window.location.href = '/admin/';
+        if (res.ok) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar todas as alterações';
+        } else {
+          window.location.href = '/admin/login.html';
         }
       } catch {
-        window.location.href = '/admin/';
+        window.location.href = '/admin/login.html';
       }
     }
   </script>
