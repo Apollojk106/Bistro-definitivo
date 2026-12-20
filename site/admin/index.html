@@ -4,23 +4,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eee5d4">
+  <meta name="theme-color" content="#f6efe2">
   <title>Painel Admin | Bistrô 3 Irmãos</title>
+  <link rel="icon" href="/images/logo.webp" type="image/webp">
   <style>
     :root {
       color-scheme: light;
-      --paper: #eee5d4;
-      --surface: #faf7f0;
+      --paper: #f6efe2;
+      --surface: #fffaf1;
+      --soft: #f7f1e6;
       --ink: #1c1917;
       --red: #8f2930;
-      --muted: #716b62;
-      --line: #d9cfbd;
-      --sans: Arial, Helvetica, sans-serif;
-      --serif: Georgia, 'Times New Roman', serif
+      --red-dark: #711e24;
+      --muted: #655c52;
+      --line: #dccfb8;
+      --ok: #1b6b3a;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif
     }
 
     * {
       box-sizing: border-box
+    }
+
+    [hidden] {
+      display: none !important
     }
 
     body {
@@ -34,6 +42,18 @@
 
     a {
       color: inherit
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0
     }
 
     .shell {
@@ -57,10 +77,10 @@
     }
 
     .brand img {
-      width: 58px;
-      height: 58px;
+      width: 56px;
+      height: 56px;
       object-fit: cover;
-      background: var(--ink)
+      border-radius: 3px
     }
 
     .brand strong {
@@ -95,7 +115,7 @@
 
     .side-nav a {
       padding: .68rem .75rem;
-      border-radius: 3px;
+      border-radius: 4px;
       color: var(--paper);
       text-decoration: none;
       font-size: .86rem
@@ -103,7 +123,8 @@
 
     .side-nav a:hover,
     .side-nav a:focus-visible {
-      background: #ffffff16
+      background: #ffffff16;
+      outline: none
     }
 
     .sidebar-note {
@@ -114,25 +135,58 @@
       font-size: .76rem
     }
 
+    .logout-btn {
+      margin-top: 1rem;
+      width: 100%;
+      min-height: 44px;
+      padding: .6rem;
+      border: 1px solid #ffffff30;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--paper);
+      font: 700 .8rem var(--sans);
+      cursor: pointer
+    }
+
+    .logout-btn:hover {
+      background: var(--red);
+      border-color: var(--red)
+    }
+
     .main {
       min-width: 0
     }
 
     .topbar {
-      min-height: 82px;
+      min-height: 76px;
       padding: 1rem clamp(1.2rem, 4vw, 3.5rem);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: .6rem 1rem;
       border-bottom: 1px solid var(--line);
-      background: var(--surface)
+      background: color-mix(in srgb, var(--surface) 88%, transparent)
     }
 
     .topbar p {
       margin: 0;
       color: var(--muted);
       font-size: .82rem
+    }
+
+    .topbar-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .8rem
+    }
+
+    .topbar-links a {
+      color: var(--red);
+      font-size: .8rem;
+      font-weight: 700;
+      text-underline-offset: 4px
     }
 
     .status {
@@ -172,12 +226,12 @@
 
     h1 {
       margin: 0 0 .5rem;
-      font-size: clamp(2.1rem, 4vw, 3.5rem);
+      font-size: clamp(2.1rem, 4vw, 3.4rem);
       letter-spacing: -.04em
     }
 
     .intro>p:last-child {
-      max-width: 620px;
+      max-width: 660px;
       margin: 0;
       color: var(--muted)
     }
@@ -190,12 +244,13 @@
     .panel {
       padding: clamp(1.2rem, 3vw, 2rem);
       border: 1px solid var(--line);
+      border-radius: 6px;
       background: var(--surface)
     }
 
     .panel-heading {
       display: flex;
-      align-items: start;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 1rem;
       margin-bottom: 1.5rem
@@ -213,13 +268,16 @@
     }
 
     .section-mark {
+      flex: none;
       width: 34px;
       height: 34px;
       display: grid;
       place-items: center;
-      border: 1px solid var(--line);
-      color: var(--red);
-      font-size: .8rem
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 700
     }
 
     .fields {
@@ -230,7 +288,8 @@
 
     .field {
       display: grid;
-      gap: .38rem
+      gap: .38rem;
+      align-content: start
     }
 
     .field.full {
@@ -246,18 +305,19 @@
     textarea,
     select {
       width: 100%;
-      padding: .75rem .8rem;
+      min-height: 44px;
+      padding: .72rem .8rem;
       border: 1px solid var(--line);
-      border-radius: 2px;
+      border-radius: 4px;
       background: #fffdf8;
       color: var(--ink);
       font: inherit;
       font-size: .9rem
     }
 
-    input:focus,
-    textarea:focus,
-    select:focus {
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
       outline: 2px solid var(--red);
       outline-offset: 2px
     }
@@ -273,6 +333,58 @@
       font-size: .73rem
     }
 
+    .photo-status {
+      margin: .4rem 0 0;
+      color: var(--muted);
+      font-size: .7rem;
+      font-weight: 600
+    }
+
+    .photo-status.error {
+      color: #b3261e
+    }
+
+    .repeat-title {
+      margin: 1.6rem 0 .8rem;
+      padding-top: 1.3rem;
+      border-top: 1px solid var(--line);
+      font-size: 1.2rem
+    }
+
+    .repeat-list {
+      display: grid;
+      gap: .8rem
+    }
+
+    .repeat-item {
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--soft)
+    }
+
+    .repeat-item-head {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin: 0 0 .8rem;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-weight: 400
+    }
+
+    .repeat-index {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      font: 700 .7rem var(--sans)
+    }
+
     .photos {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -283,13 +395,15 @@
       min-width: 0;
       padding: .8rem;
       border: 1px dashed var(--line);
-      background: #f3eee4
+      border-radius: 5px;
+      background: var(--soft)
     }
 
     .photo-preview {
       width: 100%;
       aspect-ratio: 4/3;
       margin-bottom: .8rem;
+      border-radius: 3px;
       background: #e3d9c7;
       position: relative;
       overflow: hidden;
@@ -298,6 +412,10 @@
       color: var(--muted);
       font-size: .76rem;
       text-align: center
+    }
+
+    .photo-preview.is-portrait {
+      aspect-ratio: 4/5
     }
 
     .photo-preview img {
@@ -314,7 +432,7 @@
       background: var(--red);
       color: #fff;
       padding: .15rem .4rem;
-      border-radius: 2px;
+      border-radius: 3px;
       font-size: .55rem;
       font-weight: 700
     }
@@ -325,7 +443,7 @@
     }
 
     input[type=file] {
-      padding: .5rem;
+      padding: .45rem;
       background: var(--surface);
       font-size: .74rem
     }
@@ -334,6 +452,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 1rem;
       padding-top: .3rem
     }
@@ -349,14 +468,24 @@
       min-height: 46px;
       padding: .7rem 1.2rem;
       border: 0;
+      border-radius: 4px;
       background: var(--red);
       color: #fff;
       font: 700 .82rem var(--sans);
-      cursor: pointer
+      cursor: pointer;
+      transition: background .18s ease
     }
 
     .button:hover {
       background: var(--ink)
+    }
+
+    .button:focus-visible,
+    .logout-btn:focus-visible,
+    .menu-action-btn:focus-visible,
+    .menu-view-link:focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 3px
     }
 
     .button:disabled {
@@ -366,7 +495,7 @@
 
     .msg {
       padding: .7rem 1rem;
-      border-radius: 2px;
+      border-radius: 4px;
       font-size: .8rem;
       margin-top: .5rem;
       display: none
@@ -375,20 +504,275 @@
     .msg.success {
       display: block;
       background: #e8f5e9;
-      color: #2e7d32;
+      color: var(--ok);
       border: 1px solid #c8e6c9
     }
 
     .msg.error {
       display: block;
       background: #fdeaea;
-      color: #c62828;
+      color: #b3261e;
       border: 1px solid #f5c6cb
     }
 
     .upload-btn {
+      min-width: 240px
+    }
+
+    .menu-panel {
+      margin-top: 1.2rem
+    }
+
+    .menu-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem
+    }
+
+    .menu-toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem
+    }
+
+    .menu-view-link {
+      color: var(--red);
+      font-size: .8rem;
+      font-weight: 700;
+      text-underline-offset: 4px
+    }
+
+    .button-ghost {
+      background: transparent;
+      color: var(--red);
+      box-shadow: inset 0 0 0 1px var(--red)
+    }
+
+    .button-ghost:hover {
+      background: var(--red);
+      color: #fff
+    }
+
+    .menu-admin-list {
+      display: grid;
+      gap: 1rem
+    }
+
+    .menu-admin-empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: .85rem
+    }
+
+    .menu-category {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--soft)
+    }
+
+    .menu-category-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .8rem;
+      flex-wrap: wrap;
+      padding: .8rem 1rem;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .menu-category-head h3 {
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: .6rem;
+      flex-wrap: wrap;
+      font-size: 1.25rem
+    }
+
+    .menu-count {
+      color: var(--muted);
+      font: 700 .66rem var(--sans);
+      letter-spacing: .12em;
+      text-transform: uppercase
+    }
+
+    .menu-category-actions,
+    .menu-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem
+    }
+
+    .menu-action-btn {
+      min-height: 36px;
+      padding: .4rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      font: 700 .72rem var(--sans);
+      cursor: pointer
+    }
+
+    .menu-action-btn:hover {
+      border-color: var(--ink)
+    }
+
+    .menu-action-btn.danger {
+      color: #b3261e
+    }
+
+    .menu-action-btn.danger:hover {
+      border-color: #b3261e;
+      background: #fdeaea
+    }
+
+    .menu-items {
+      display: grid
+    }
+
+    .menu-item-row {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: .9rem;
+      padding: .8rem 1rem;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .menu-item-row:last-child {
+      border-bottom: 0
+    }
+
+    .menu-item-thumb {
+      width: 84px;
+      height: 63px;
+      object-fit: cover;
+      display: block;
+      background: #e3d9c7
+    }
+
+    .menu-item-thumb-empty {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: .62rem;
+      text-align: center
+    }
+
+    .menu-item-info {
+      min-width: 0
+    }
+
+    .menu-item-info h4 {
+      margin: 0 0 .2rem;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-weight: 400
+    }
+
+    .menu-item-info p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .78rem;
+      overflow-wrap: anywhere
+    }
+
+    .menu-item-price {
+      color: var(--red);
+      font-size: .85rem;
+      white-space: nowrap
+    }
+
+    .menu-category-empty {
+      margin: 0;
+      padding: .9rem 1rem;
+      color: var(--muted);
+      font-size: .78rem
+    }
+
+    dialog.admin-dialog {
+      width: min(620px, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink)
+    }
+
+    dialog.admin-dialog::backdrop {
+      background: #1c1917b3
+    }
+
+    .dialog-card {
+      padding: clamp(1.2rem, 3vw, 1.8rem);
+      display: grid;
+      gap: 1rem
+    }
+
+    .dialog-card h2 {
+      margin: 0;
+      font-size: 1.5rem
+    }
+
+    .dialog-msg {
+      margin: 0;
+      min-height: 1.2em;
+      color: #b3261e;
+      font-size: .8rem
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: .6rem
+    }
+
+    .item-image-preview {
       width: 100%;
-      margin-top: .5rem
+      max-width: 240px;
+      aspect-ratio: 4/3;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: #e3d9c7;
+      color: var(--muted);
+      font-size: .74rem
+    }
+
+    .item-image-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block
+    }
+
+    @media(max-width:640px) {
+      .menu-item-row {
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: start
+      }
+
+      .menu-item-thumb {
+        width: 64px;
+        height: 48px
+      }
+
+      .menu-item-price,
+      .menu-item-actions {
+        grid-column: 2
+      }
+
+      .menu-action-btn {
+        min-height: 44px
+      }
     }
 
     @media(max-width:1000px) {
@@ -411,12 +795,12 @@
       }
 
       .brand img {
-        width: 48px;
-        height: 48px
+        width: 46px;
+        height: 46px
       }
 
       .side-nav {
-        grid-template-columns: repeat(3, minmax(0, 1fr))
+        grid-template-columns: repeat(2, minmax(0, 1fr))
       }
 
       .side-nav a {
@@ -430,6 +814,10 @@
         display: none
       }
 
+      .logout-btn {
+        margin-top: .7rem
+      }
+
       .topbar {
         min-height: 64px
       }
@@ -440,7 +828,6 @@
     }
 
     @media(max-width:540px) {
-
       .fields,
       .photos {
         grid-template-columns: 1fr
@@ -458,7 +845,8 @@
 
     @media(prefers-reduced-motion:reduce) {
       * {
-        scroll-behavior: auto !important
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important
       }
     }
   </style>
@@ -468,247 +856,594 @@
   <div class="shell">
     <aside class="sidebar" aria-label="Navegação do painel">
       <a class="brand" href="#inicio">
-        <img
-          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/508412544_18070013552297671_1132536971413828210_n-ADAYxUrrDig2l8NS20ZKYgd0Fi1cKF.jpg"
-          alt="Logo do Bistrô 3 Irmãos, Restaurante & Bar">
+        <img src="/images/logo.webp" width="150" height="150" alt="Logo do Bistrô 3 Irmãos, Restaurante &amp; Bar">
         <span><strong>Bistrô 3 Irmãos</strong><small>Painel administrativo</small></span>
       </a>
       <p class="nav-title">Conteúdo do site</p>
       <nav class="side-nav">
-        <a href="#informacoes">Informações</a>
-        <a href="#apresentacao">Apresentação</a>
+        <a href="#informacoes">Textos e seções</a>
         <a href="#fotos">Fotos</a>
+        <a href="#cardapio">Cardápio</a>
       </nav>
       <p class="sidebar-note">Área de edição do site do restaurante</p>
-      <button id="btn-logout"
-        style="margin-top:1rem;width:100%;padding:.6rem;border:0;background:#8f2930;color:#fff;cursor:pointer">Sair</button>
+      <button class="logout-btn" id="btn-logout" type="button">Sair</button>
     </aside>
     <main class="main" id="inicio">
       <header class="topbar">
-        <p>Administração / Conteúdo</p><span class="status" id="status">Verificando conexão…</span>
+        <p>Administração / Conteúdo</p>
+        <div class="topbar-links">
+          <a href="/" target="_blank" rel="noreferrer">Ver site</a>
+          <span class="status" id="status">Verificando conexão…</span>
+        </div>
       </header>
       <div class="content">
         <div class="intro">
           <p class="eyebrow">Bistrô 3 Irmãos</p>
           <h1>Editar conteúdo</h1>
-          <p>Altere os textos e escolha fotos para as áreas do site. As fotos são salvas substituindo os arquivos
-            originais (mesmo nome).</p>
+          <p>Altere os textos e escolha as fotos de cada seção do site. Os textos são salvos em JSON e as fotos
+            substituem os arquivos originais (mesmo nome). O botão no final salva tudo de uma vez.</p>
         </div>
-        <form class="form-layout" id="admin-form">
+        <div id="conteudo-load-msg" class="msg" role="status" aria-live="polite"></div>
+        <form class="form-layout" id="admin-form" novalidate>
+
+          <!-- A. Informações do restaurante -->
           <section class="panel" id="informacoes" aria-labelledby="info-title">
             <div class="panel-heading">
               <div>
                 <h2 id="info-title">Informações do restaurante</h2>
-                <p>Dados principais exibidos no site.</p>
+                <p>Dados usados na barra do topo, nos botões de WhatsApp, no mapa e no rodapé.</p>
               </div><span class="section-mark" aria-hidden="true">A</span>
             </div>
             <div class="fields">
               <div class="field"><label for="restaurant-name">Nome do restaurante</label><input id="restaurant-name"
-                  name="restaurant-name" value="Bistrô 3 Irmãos"></div>
+                  name="restaurant-name" data-conteudo="restaurante.nome" value="Bistrô 3 Irmãos" maxlength="80"></div>
+              <div class="field"><label for="restaurant-subtitle">Subtítulo / slogan</label><input
+                  id="restaurant-subtitle" name="restaurant-subtitle" data-conteudo="restaurante.subtitulo"
+                  placeholder="Restaurante &amp; Bar" maxlength="80"></div>
               <div class="field"><label for="instagram">Instagram</label><input id="instagram" name="instagram"
-                  value="@bistro3irmaos"></div>
-              <div class="field"><label for="address">Endereço</label><input id="address" name="address"
-                  placeholder="Rua, número, bairro e cidade"></div>
-              <div class="field"><label for="phone">Telefone ou WhatsApp</label><input id="phone" name="phone"
-                  type="tel" placeholder="(00) 00000-0000"></div>
-              <div class="field full"><label for="hours">Horário de funcionamento</label><textarea id="hours"
-                  name="hours" placeholder="Ex.: Terça a domingo, das 11h às 22h"></textarea></div>
+                  data-conteudo="restaurante.instagram" value="@bistro3irmaos" placeholder="@seuperfil ou link" maxlength="120"></div>
+              <div class="field"><label for="phone">Telefone / WhatsApp</label><input id="phone" name="phone"
+                  type="tel" data-conteudo="restaurante.telefone" placeholder="(00) 00000-0000" maxlength="40">
+                <p class="hint">Com DDD. É usado no WhatsApp (wa.me) e nas ligações.</p>
+              </div>
+              <div class="field full"><label for="address">Endereço completo</label><input id="address" name="address"
+                  data-conteudo="restaurante.endereco" placeholder="Rua, número, bairro, cidade e CEP" maxlength="200"></div>
+              <div class="field full"><label for="whatsapp-message">Mensagem padrão do WhatsApp</label><textarea
+                  id="whatsapp-message" name="whatsapp-message" data-conteudo="restaurante.mensagemWhatsapp"
+                  placeholder="Olá! Vim pelo site e gostaria de fazer um pedido." maxlength="300"></textarea>
+                <p class="hint">Texto que já chega escrito ao abrir a conversa (botões gerais do site).</p>
+              </div>
+            </div>
+            <h3 class="repeat-title">Horário de funcionamento</h3>
+            <div class="fields">
+              <div class="field full">
+                <p class="hint">Ordem fixa: domingo a sábado. Use o formato <strong>11:00–17:00</strong> ou <strong>Fechado</strong>.
+                  O status “aberto/fechado” do topo é calculado automaticamente com estes horários (fuso de São Paulo).</p>
+              </div>
+              <div class="field"><label for="horario-0-dia">Dia 1 (domingo)</label><input id="horario-0-dia" data-conteudo="restaurante.horarios.0.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-0-horario">Horário de domingo</label><input id="horario-0-horario" data-conteudo="restaurante.horarios.0.horario" placeholder="11:30–16:00" maxlength="40"></div>
+              <div class="field"><label for="horario-1-dia">Dia 2 (segunda-feira)</label><input id="horario-1-dia" data-conteudo="restaurante.horarios.1.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-1-horario">Horário de segunda-feira</label><input id="horario-1-horario" data-conteudo="restaurante.horarios.1.horario" placeholder="11:00–17:00" maxlength="40"></div>
+              <div class="field"><label for="horario-2-dia">Dia 3 (terça-feira)</label><input id="horario-2-dia" data-conteudo="restaurante.horarios.2.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-2-horario">Horário de terça-feira</label><input id="horario-2-horario" data-conteudo="restaurante.horarios.2.horario" placeholder="Fechado" maxlength="40"></div>
+              <div class="field"><label for="horario-3-dia">Dia 4 (quarta-feira)</label><input id="horario-3-dia" data-conteudo="restaurante.horarios.3.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-3-horario">Horário de quarta-feira</label><input id="horario-3-horario" data-conteudo="restaurante.horarios.3.horario" placeholder="11:00–17:00" maxlength="40"></div>
+              <div class="field"><label for="horario-4-dia">Dia 5 (quinta-feira)</label><input id="horario-4-dia" data-conteudo="restaurante.horarios.4.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-4-horario">Horário de quinta-feira</label><input id="horario-4-horario" data-conteudo="restaurante.horarios.4.horario" placeholder="11:00–17:00" maxlength="40"></div>
+              <div class="field"><label for="horario-5-dia">Dia 6 (sexta-feira)</label><input id="horario-5-dia" data-conteudo="restaurante.horarios.5.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-5-horario">Horário de sexta-feira</label><input id="horario-5-horario" data-conteudo="restaurante.horarios.5.horario" placeholder="11:00–17:00" maxlength="40"></div>
+              <div class="field"><label for="horario-6-dia">Dia 7 (sábado)</label><input id="horario-6-dia" data-conteudo="restaurante.horarios.6.dia" maxlength="40"></div>
+              <div class="field"><label for="horario-6-horario">Horário de sábado</label><input id="horario-6-horario" data-conteudo="restaurante.horarios.6.horario" placeholder="11:00–17:00" maxlength="40"></div>
             </div>
           </section>
-          <section class="panel" id="apresentacao" aria-labelledby="presentation-title">
+
+          <!-- B. Topo e hero -->
+          <section class="panel" id="topo" aria-labelledby="top-title">
             <div class="panel-heading">
               <div>
-                <h2 id="presentation-title">Textos da página</h2>
-                <p>Personalize a mensagem e os destaques.</p>
+                <h2 id="top-title">Topo do site e hero</h2>
+                <p>Faixa de status, botões e primeira seção vista pelo cliente (foto de capa).</p>
               </div><span class="section-mark" aria-hidden="true">B</span>
             </div>
             <div class="fields">
-              <div class="field full"><label for="headline">Título principal (Hero)</label><input id="headline"
-                  name="headline" placeholder="Uma frase curta para receber seus clientes"></div>
-              <div class="field full"><label for="about">Sobre o bistrô</label><textarea id="about" name="about"
-                  placeholder="Conte um pouco sobre o restaurante e sua história"></textarea></div>
-              <div class="field"><label for="dish-one">Destaque 1</label><input id="dish-one" name="dish-one"
-                  placeholder="Nome do prato ou produto"></div>
-              <div class="field"><label for="dish-two">Destaque 2</label><input id="dish-two" name="dish-two"
-                  placeholder="Nome do prato ou produto"></div>
-              <div class="field"><label for="dish-three">Destaque 3</label><input id="dish-three" name="dish-three"
-                  placeholder="Nome do prato ou produto"></div>
-              <div class="field"><label for="map">Link do Google Maps</label><input id="map" name="map" type="url"
-                  placeholder="https://maps.google.com/..."></div>
+              <div class="field"><label for="hero-eyebrow">Selo acima do título (Hero)</label><input id="hero-eyebrow"
+                  name="hero-eyebrow" data-conteudo="topo.heroSelo" placeholder="Bistrô 3 Irmãos · Desde 2020" maxlength="80"></div>
+              <div class="field"><label for="headline">Título principal (Hero)</label><input id="headline"
+                  name="headline" data-conteudo="topo.heroTitulo" placeholder="Uma frase curta para receber seus clientes" maxlength="120"></div>
+              <div class="field full"><label for="hero-text">Texto de boas-vindas (Hero)</label><textarea id="hero-text"
+                  name="hero-text" data-conteudo="topo.heroTexto" placeholder="Comida feita com carinho..." maxlength="400"></textarea></div>
+              <div class="field"><label for="hero-primary-label">Botão principal (Hero) — abre o WhatsApp</label><input
+                  id="hero-primary-label" name="hero-primary-label" data-conteudo="topo.heroBotaoPrincipal"
+                  placeholder="Pedir pelo WhatsApp" maxlength="40"></div>
+              <div class="field"><label for="hero-secondary-label">Botão secundário (Hero) — abre /cardapio</label><input
+                  id="hero-secondary-label" name="hero-secondary-label" data-conteudo="topo.heroBotaoSecundario"
+                  placeholder="Ver cardápio" maxlength="40"></div>
+              <div class="field"><label for="top-whatsapp-label">Botão de WhatsApp do menu</label><input
+                  id="top-whatsapp-label" name="top-whatsapp-label" data-conteudo="topo.botaoTopo"
+                  placeholder="Pedir no WhatsApp" maxlength="40"></div>
+              <div class="field"><label for="floating-whatsapp-label">Botão flutuante (celular)</label><input
+                  id="floating-whatsapp-label" name="floating-whatsapp-label" data-conteudo="topo.botaoFlutuante"
+                  placeholder="Pedir no WhatsApp" maxlength="40"></div>
+              <div class="field"><label for="status-open-label">Status quando está aberto</label><input
+                  id="status-open-label" data-conteudo="topo.statusAberto" placeholder="Aberto agora" maxlength="40"></div>
+              <div class="field"><label for="status-closed-label">Status quando está fechado</label><input
+                  id="status-closed-label" data-conteudo="topo.statusFechado" placeholder="Fechado agora" maxlength="40"></div>
+              <div class="field"><label for="status-closes-label">Texto “fecha às”</label><input
+                  id="status-closes-label" data-conteudo="topo.statusFecha" placeholder="fecha às" maxlength="40"></div>
+              <div class="field"><label for="status-opens-label">Texto “abre”</label><input
+                  id="status-opens-label" data-conteudo="topo.statusAbre" placeholder="abre" maxlength="40"></div>
             </div>
           </section>
+
+          <!-- C. Faixa de números -->
+          <section class="panel" id="numeros" aria-labelledby="numeros-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="numeros-title">Faixa de números</h2>
+                <p>Nota do Google, número de avaliações e anos de casa.</p>
+              </div><span class="section-mark" aria-hidden="true">C</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="stat-nota-valor">Nota do Google (valor)</label><input id="stat-nota-valor"
+                  data-conteudo="numeros.notaValor" placeholder="4,1" maxlength="12"></div>
+              <div class="field"><label for="stat-nota-rotulo">Nota do Google (rótulo)</label><input id="stat-nota-rotulo"
+                  data-conteudo="numeros.notaRotulo" placeholder="de 5 no Google" maxlength="60"></div>
+              <div class="field"><label for="stat-avaliacoes-valor">Nº de avaliações (valor)</label><input id="stat-avaliacoes-valor"
+                  data-conteudo="numeros.avaliacoesValor" placeholder="14" maxlength="12"></div>
+              <div class="field"><label for="stat-avaliacoes-rotulo">Nº de avaliações (rótulo)</label><input id="stat-avaliacoes-rotulo"
+                  data-conteudo="numeros.avaliacoesRotulo" placeholder="avaliações no Google" maxlength="60"></div>
+              <div class="field"><label for="stat-anos-valor">Anos de casa (valor)</label><input id="stat-anos-valor"
+                  data-conteudo="numeros.anosValor" placeholder="6" maxlength="12"></div>
+              <div class="field"><label for="stat-anos-rotulo">Anos de casa (rótulo)</label><input id="stat-anos-rotulo"
+                  data-conteudo="numeros.anosRotulo" placeholder="anos de casa, desde 2020" maxlength="60"></div>
+              <div class="field full">
+                <p class="hint">Use somente números verdadeiros e confira de tempos em tempos (a nota e o total de avaliações mudam no Google).</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- D. Sobre -->
+          <section class="panel" id="sobre" aria-labelledby="about-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="about-panel-title">Sobre o bistrô</h2>
+                <p>Texto curto e acolhedor de apresentação da casa.</p>
+              </div><span class="section-mark" aria-hidden="true">D</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="about-eyebrow-input">Selo acima do título</label><input
+                  id="about-eyebrow-input" name="about-eyebrow-input" data-conteudo="sobre.selo"
+                  placeholder="Feito em família" maxlength="80"></div>
+              <div class="field"><label for="about-title-input">Título da seção</label><input id="about-title-input"
+                  name="about-title-input" data-conteudo="sobre.titulo"
+                  placeholder="Um bistrô para se sentir em casa." maxlength="140"></div>
+              <div class="field full"><label for="about">Texto de apresentação</label><textarea id="about" name="about"
+                  data-conteudo="sobre.texto" placeholder="Conte um pouco sobre o restaurante e sua história" maxlength="2000"></textarea>
+                <p class="hint">Cada linha vira um parágrafo no site.</p>
+              </div>
+              <div class="field"><label for="about-link-label">Texto do link</label><input id="about-link-label"
+                  name="about-link-label" data-conteudo="sobre.link" placeholder="Veja mais no Instagram" maxlength="60"></div>
+            </div>
+          </section>
+
+          <!-- E. Destaques -->
+          <section class="panel" id="destaques" aria-labelledby="highlights-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="highlights-panel-title">Destaques e cardápio</h2>
+                <p>Chamada da seção e os três pratos exibidos com as fotos Prato 1, 2 e 3. Cada prato tem seu próprio botão de WhatsApp.</p>
+              </div><span class="section-mark" aria-hidden="true">E</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="highlights-eyebrow-input">Selo acima do título</label><input
+                  id="highlights-eyebrow-input" name="highlights-eyebrow-input" data-conteudo="destaques.selo"
+                  placeholder="Da nossa cozinha" maxlength="80"></div>
+              <div class="field"><label for="highlights-title-input">Título da seção</label><input
+                  id="highlights-title-input" name="highlights-title-input" data-conteudo="destaques.titulo"
+                  placeholder="Pratos que falam por si." maxlength="140"></div>
+              <div class="field full"><label for="highlights-text-input">Texto de apoio</label><textarea
+                  id="highlights-text-input" name="highlights-text-input" data-conteudo="destaques.texto"
+                  placeholder="Um gostinho do que sai da nossa cozinha..." maxlength="600"></textarea></div>
+              <div class="field"><label for="highlights-botao">Texto do botão de WhatsApp dos pratos</label><input
+                  id="highlights-botao" data-conteudo="destaques.botao" placeholder="Quero pedir pelo WhatsApp" maxlength="60"></div>
+              <div class="field"><label for="highlights-cardapio">Texto do link para o cardápio</label><input
+                  id="highlights-cardapio" data-conteudo="destaques.linkCardapio" placeholder="Ver cardápio completo" maxlength="60"></div>
+            </div>
+            <div class="repeat-list" style="margin-top:1rem">
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Destaque 1 — foto Prato 1</h3>
+                <div class="fields">
+                  <div class="field full"><label for="dish-one">Nome do prato</label><input id="dish-one" name="dish-one"
+                      data-conteudo="destaques.itens.0.titulo" placeholder="Nome do prato" maxlength="80"></div>
+                  <div class="field full"><label for="dish-one-description">Descrição</label><textarea
+                      id="dish-one-description" name="dish-one-description" data-conteudo="destaques.itens.0.descricao"
+                      placeholder="Uma frase curta sobre o prato" maxlength="300"></textarea></div>
+                  <div class="field full"><label for="dish-one-whatsapp-msg">Mensagem do WhatsApp</label><input
+                      id="dish-one-whatsapp-msg" data-conteudo="destaques.itens.0.mensagemWhatsapp"
+                      placeholder="Olá! Quero pedir o prato X." maxlength="300"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Destaque 2 — foto Prato 2</h3>
+                <div class="fields">
+                  <div class="field full"><label for="dish-two">Nome do prato</label><input id="dish-two" name="dish-two"
+                      data-conteudo="destaques.itens.1.titulo" placeholder="Nome do prato" maxlength="80"></div>
+                  <div class="field full"><label for="dish-two-description">Descrição</label><textarea
+                      id="dish-two-description" name="dish-two-description" data-conteudo="destaques.itens.1.descricao"
+                      placeholder="Uma frase curta sobre o prato" maxlength="300"></textarea></div>
+                  <div class="field full"><label for="dish-two-whatsapp-msg">Mensagem do WhatsApp</label><input
+                      id="dish-two-whatsapp-msg" data-conteudo="destaques.itens.1.mensagemWhatsapp"
+                      placeholder="Olá! Quero pedir o prato X." maxlength="300"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Destaque 3 — foto Prato 3</h3>
+                <div class="fields">
+                  <div class="field full"><label for="dish-three">Nome do prato</label><input id="dish-three" name="dish-three"
+                      data-conteudo="destaques.itens.2.titulo" placeholder="Nome do prato" maxlength="80"></div>
+                  <div class="field full"><label for="dish-three-description">Descrição</label><textarea
+                      id="dish-three-description" name="dish-three-description" data-conteudo="destaques.itens.2.descricao"
+                      placeholder="Uma frase curta sobre o prato" maxlength="300"></textarea></div>
+                  <div class="field full"><label for="dish-three-whatsapp-msg">Mensagem do WhatsApp</label><input
+                      id="dish-three-whatsapp-msg" data-conteudo="destaques.itens.2.mensagemWhatsapp"
+                      placeholder="Olá! Quero pedir o prato X." maxlength="300"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- F. Galeria -->
+          <section class="panel" id="galeria" aria-labelledby="gallery-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="gallery-panel-title">Galeria</h2>
+                <p>Chamada da galeria e legenda de cada uma das 6 fotos (Galeria 1 a 6 em Fotos).</p>
+              </div><span class="section-mark" aria-hidden="true">F</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="gallery-eyebrow-input">Selo acima do título</label><input
+                  id="gallery-eyebrow-input" name="gallery-eyebrow-input" data-conteudo="galeria.selo"
+                  placeholder="Um pouquinho da casa" maxlength="80"></div>
+              <div class="field"><label for="gallery-title-input">Título da seção</label><input
+                  id="gallery-title-input" name="gallery-title-input" data-conteudo="galeria.titulo"
+                  placeholder="Momentos à mesa." maxlength="140"></div>
+              <div class="field full"><label for="gallery-text-input">Texto de apoio</label><textarea
+                  id="gallery-text-input" name="gallery-text-input" data-conteudo="galeria.texto"
+                  placeholder="Pratos reais, servidos por aqui..." maxlength="600"></textarea></div>
+              <div class="field"><label for="gallery-1-caption-input">Legenda da foto 1</label><input
+                  id="gallery-1-caption-input" data-conteudo="galeria.fotos.0.legenda" maxlength="140"></div>
+              <div class="field"><label for="gallery-2-caption-input">Legenda da foto 2</label><input
+                  id="gallery-2-caption-input" data-conteudo="galeria.fotos.1.legenda" maxlength="140"></div>
+              <div class="field"><label for="gallery-3-caption-input">Legenda da foto 3</label><input
+                  id="gallery-3-caption-input" data-conteudo="galeria.fotos.2.legenda" maxlength="140"></div>
+              <div class="field"><label for="gallery-4-caption-input">Legenda da foto 4</label><input
+                  id="gallery-4-caption-input" data-conteudo="galeria.fotos.3.legenda" maxlength="140"></div>
+              <div class="field"><label for="gallery-5-caption-input">Legenda da foto 5</label><input
+                  id="gallery-5-caption-input" data-conteudo="galeria.fotos.4.legenda" maxlength="140"></div>
+              <div class="field"><label for="gallery-6-caption-input">Legenda da foto 6</label><input
+                  id="gallery-6-caption-input" data-conteudo="galeria.fotos.5.legenda" maxlength="140"></div>
+              <div class="field full">
+                <p class="hint">A legenda aparece sobre a foto e também é usada como texto alternativo (acessibilidade).</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- G. Depoimentos -->
+          <section class="panel" id="depoimentos" aria-labelledby="reviews-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="reviews-panel-title">Depoimentos do Google</h2>
+                <p>Avaliações reais publicadas no Google, com nome abreviado (ex.: Paula C.).</p>
+              </div><span class="section-mark" aria-hidden="true">G</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="reviews-eyebrow-input">Selo acima do título</label><input
+                  id="reviews-eyebrow-input" data-conteudo="depoimentos.selo" placeholder="Quem já sentou à mesa" maxlength="80"></div>
+              <div class="field"><label for="reviews-title-input">Título da seção</label><input
+                  id="reviews-title-input" data-conteudo="depoimentos.titulo" placeholder="O que dizem no Google." maxlength="140"></div>
+              <div class="field full"><label for="reviews-text-input">Texto de apoio</label><textarea
+                  id="reviews-text-input" data-conteudo="depoimentos.texto"
+                  placeholder="Depoimentos reais de clientes, publicados no Google." maxlength="600"></textarea></div>
+              <div class="field"><label for="reviews-link-text-input">Texto do link das avaliações</label><input
+                  id="reviews-link-text-input" data-conteudo="depoimentos.linkTexto"
+                  placeholder="Ver avaliações publicadas no Google" maxlength="100"></div>
+              <div class="field"><label for="reviews-link-input">Link das avaliações (Google)</label><input
+                  id="reviews-link-input" type="url" data-conteudo="depoimentos.link"
+                  placeholder="https://search.google.com/local/reviews?placeid=..." maxlength="500"></div>
+            </div>
+            <div class="repeat-list" style="margin-top:1rem">
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Depoimento 1</h3>
+                <div class="fields">
+                  <div class="field"><label for="review-1-nome">Nome abreviado</label><input id="review-1-nome"
+                      data-conteudo="depoimentos.itens.0.nome" placeholder="Paula C." maxlength="80"></div>
+                  <div class="field"><label for="review-1-nota">Nota (estrelas)</label><select id="review-1-nota"
+                      data-conteudo="depoimentos.itens.0.nota">
+                      <option value="5">5 estrelas</option><option value="4">4 estrelas</option>
+                      <option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option>
+                    </select></div>
+                  <div class="field full"><label for="review-1-texto">Texto da avaliação</label><textarea
+                      id="review-1-texto" data-conteudo="depoimentos.itens.0.texto" maxlength="600"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Depoimento 2 (opcional)</h3>
+                <div class="fields">
+                  <div class="field"><label for="review-2-nome">Nome abreviado</label><input id="review-2-nome"
+                      data-conteudo="depoimentos.itens.1.nome" placeholder="Deixe vazio para ocultar" maxlength="80"></div>
+                  <div class="field"><label for="review-2-nota">Nota (estrelas)</label><select id="review-2-nota"
+                      data-conteudo="depoimentos.itens.1.nota">
+                      <option value="5">5 estrelas</option><option value="4">4 estrelas</option>
+                      <option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option>
+                    </select></div>
+                  <div class="field full"><label for="review-2-texto">Texto da avaliação</label><textarea
+                      id="review-2-texto" data-conteudo="depoimentos.itens.1.texto" maxlength="600"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Depoimento 3 (opcional)</h3>
+                <div class="fields">
+                  <div class="field"><label for="review-3-nome">Nome abreviado</label><input id="review-3-nome"
+                      data-conteudo="depoimentos.itens.2.nome" placeholder="Deixe vazio para ocultar" maxlength="80"></div>
+                  <div class="field"><label for="review-3-nota">Nota (estrelas)</label><select id="review-3-nota"
+                      data-conteudo="depoimentos.itens.2.nota">
+                      <option value="5">5 estrelas</option><option value="4">4 estrelas</option>
+                      <option value="3">3 estrelas</option><option value="2">2 estrelas</option><option value="1">1 estrela</option>
+                    </select></div>
+                  <div class="field full"><label for="review-3-texto">Texto da avaliação</label><textarea
+                      id="review-3-texto" data-conteudo="depoimentos.itens.2.texto" maxlength="600"></textarea></div>
+                </div>
+              </div>
+              <p class="hint">Copie apenas avaliações reais do Google, sem editar o texto, e abrevie o sobrenome (ex.: “Paula C.”).
+                Para ocultar um depoimento, deixe nome e texto vazios. Pelo menos 1 depoimento precisa ficar preenchido.</p>
+            </div>
+          </section>
+
+          <!-- H. FAQ -->
+          <section class="panel" id="faq" aria-labelledby="faq-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="faq-panel-title">Perguntas frequentes (FAQ)</h2>
+                <p>De 5 a 7 perguntas reais (horário, reserva, estacionamento, pagamento).</p>
+              </div><span class="section-mark" aria-hidden="true">H</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="faq-eyebrow-input">Selo acima do título</label><input
+                  id="faq-eyebrow-input" data-conteudo="faq.selo" placeholder="Dúvidas frequentes" maxlength="80"></div>
+              <div class="field"><label for="faq-title-input">Título da seção</label><input
+                  id="faq-title-input" data-conteudo="faq.titulo" placeholder="Antes de vir." maxlength="140"></div>
+              <div class="field full"><label for="faq-text-input">Texto de apoio</label><textarea
+                  id="faq-text-input" data-conteudo="faq.texto"
+                  placeholder="Horários, reservas e pedidos..." maxlength="600"></textarea></div>
+            </div>
+            <div class="repeat-list" style="margin-top:1rem">
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Pergunta 1</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-1-pergunta">Pergunta</label><input id="faq-1-pergunta"
+                      data-conteudo="faq.itens.0.pergunta" maxlength="200"></div>
+                  <div class="field full"><label for="faq-1-resposta">Resposta</label><textarea id="faq-1-resposta"
+                      data-conteudo="faq.itens.0.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Pergunta 2</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-2-pergunta">Pergunta</label><input id="faq-2-pergunta"
+                      data-conteudo="faq.itens.1.pergunta" maxlength="200"></div>
+                  <div class="field full"><label for="faq-2-resposta">Resposta</label><textarea id="faq-2-resposta"
+                      data-conteudo="faq.itens.1.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Pergunta 3</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-3-pergunta">Pergunta</label><input id="faq-3-pergunta"
+                      data-conteudo="faq.itens.2.pergunta" maxlength="200"></div>
+                  <div class="field full"><label for="faq-3-resposta">Resposta</label><textarea id="faq-3-resposta"
+                      data-conteudo="faq.itens.2.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">4</span>Pergunta 4</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-4-pergunta">Pergunta</label><input id="faq-4-pergunta"
+                      data-conteudo="faq.itens.3.pergunta" maxlength="200"></div>
+                  <div class="field full"><label for="faq-4-resposta">Resposta</label><textarea id="faq-4-resposta"
+                      data-conteudo="faq.itens.3.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">5</span>Pergunta 5</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-5-pergunta">Pergunta</label><input id="faq-5-pergunta"
+                      data-conteudo="faq.itens.4.pergunta" maxlength="200"></div>
+                  <div class="field full"><label for="faq-5-resposta">Resposta</label><textarea id="faq-5-resposta"
+                      data-conteudo="faq.itens.4.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">6</span>Pergunta 6 (opcional)</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-6-pergunta">Pergunta</label><input id="faq-6-pergunta"
+                      data-conteudo="faq.itens.5.pergunta" placeholder="Deixe pergunta e resposta vazias para ocultar" maxlength="200"></div>
+                  <div class="field full"><label for="faq-6-resposta">Resposta</label><textarea id="faq-6-resposta"
+                      data-conteudo="faq.itens.5.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">7</span>Pergunta 7 (opcional)</h3>
+                <div class="fields">
+                  <div class="field full"><label for="faq-7-pergunta">Pergunta</label><input id="faq-7-pergunta"
+                      data-conteudo="faq.itens.6.pergunta" placeholder="Deixe pergunta e resposta vazias para ocultar" maxlength="200"></div>
+                  <div class="field full"><label for="faq-7-resposta">Resposta</label><textarea id="faq-7-resposta"
+                      data-conteudo="faq.itens.6.resposta" maxlength="800"></textarea></div>
+                </div>
+              </div>
+              <p class="hint">Podem ficar de 5 a 7 perguntas preenchidas. Para ocultar uma pergunta, deixe pergunta e resposta vazias.</p>
+            </div>
+          </section>
+
+          <!-- I. Como chegar -->
+          <section class="panel" id="localizacao" aria-labelledby="visit-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="visit-panel-title">Como chegar e mapa</h2>
+                <p>Chamada da seção, botão de rota e mapa do Google (carregado só quando o visitante clica).</p>
+              </div><span class="section-mark" aria-hidden="true">I</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="visit-eyebrow-input">Selo acima do título</label><input
+                  id="visit-eyebrow-input" name="visit-eyebrow-input" data-conteudo="localizacao.selo"
+                  placeholder="Como chegar" maxlength="80"></div>
+              <div class="field"><label for="visit-title-input">Título da seção</label><input id="visit-title-input"
+                  name="visit-title-input" data-conteudo="localizacao.titulo"
+                  placeholder="Encontre nosso cantinho." maxlength="140"></div>
+              <div class="field full"><label for="visit-text-input">Texto da seção</label><textarea
+                  id="visit-text-input" name="visit-text-input" data-conteudo="localizacao.texto"
+                  placeholder="Estamos no Jardim Amalia..." maxlength="600"></textarea></div>
+              <div class="field"><label for="hours-title-input">Título da lista de horários</label><input
+                  id="hours-title-input" data-conteudo="localizacao.horariosTitulo" placeholder="Horários" maxlength="60"></div>
+              <div class="field"><label for="visit-link-label">Texto do botão de rota</label><input
+                  id="visit-link-label" name="visit-link-label" data-conteudo="localizacao.link"
+                  placeholder="Traçar rota no Google Maps" maxlength="60"></div>
+              <div class="field"><label for="map-title-input">Título do botão do mapa</label><input
+                  id="map-title-input" name="map-title-input" data-conteudo="localizacao.mapaTitulo"
+                  placeholder="Carregar mapa" maxlength="60"></div>
+              <div class="field"><label for="map-text-input">Texto de apoio do mapa</label><input
+                  id="map-text-input" name="map-text-input" data-conteudo="localizacao.mapaTexto"
+                  placeholder="Clique para ver o mapa do Google Maps" maxlength="200"></div>
+              <div class="field full"><label for="map">Link do Google Maps (rota e mapa)</label><input id="map" name="map"
+                  type="url" data-conteudo="localizacao.mapaLink" placeholder="https://www.google.com/maps/dir/?api=1&amp;destination=..." maxlength="600">
+                <p class="hint">Usado no botão de rota e para montar o mapa. Use um link http(s). O endereço exibido vem de Informações do restaurante.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- J. Rodapé -->
+          <section class="panel" id="rodape" aria-labelledby="footer-panel-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="footer-panel-title">Rodapé</h2>
+                <p>Contatos e redes vêm de Informações do restaurante. Razão social e CNPJ só aparecem se preenchidos.</p>
+              </div><span class="section-mark" aria-hidden="true">J</span>
+            </div>
+            <div class="fields">
+              <div class="field"><label for="footer-text-input">Frase do rodapé</label><input
+                  id="footer-text-input" name="footer-text-input" data-conteudo="rodape.texto"
+                  placeholder="Bistrô 3 Irmãos · Comida feita com carinho, desde 2020." maxlength="200"></div>
+              <div class="field"><label for="footer-privacy-input">Texto do link da política</label><input
+                  id="footer-privacy-input" data-conteudo="rodape.politicaTexto" placeholder="Política de Privacidade" maxlength="60"></div>
+              <div class="field"><label for="footer-contact-title-input">Título da coluna de contato</label><input
+                  id="footer-contact-title-input" data-conteudo="rodape.contatoTitulo" placeholder="Contato" maxlength="60"></div>
+              <div class="field"><label for="footer-social-title-input">Título da coluna de redes</label><input
+                  id="footer-social-title-input" data-conteudo="rodape.redesTitulo" placeholder="Redes" maxlength="60"></div>
+              <div class="field"><label for="footer-razao-input">Razão social (opcional)</label><input
+                  id="footer-razao-input" data-conteudo="rodape.razaoSocial" placeholder="Deixe vazio para ocultar" maxlength="140"></div>
+              <div class="field"><label for="footer-cnpj-input">CNPJ (opcional)</label><input
+                  id="footer-cnpj-input" data-conteudo="rodape.cnpj" placeholder="00.000.000/0000-00" maxlength="30"></div>
+            </div>
+          </section>
+
+          <!-- K. Fotos -->
           <section class="panel" id="fotos" aria-labelledby="photos-title">
             <div class="panel-heading">
               <div>
                 <h2 id="photos-title">Fotos do site</h2>
-                <p>Substitua cada foto enviando um novo arquivo. O nome do arquivo original é mantido para que o site
-                  atualize automaticamente.</p>
-              </div><span class="section-mark" aria-hidden="true">C</span>
+                <p>Escolha uma nova imagem para cada espaço. O painel recorta e redimensiona automaticamente (WebP) antes de enviar, para o site manter sempre o mesmo visual.</p>
+              </div><span class="section-mark" aria-hidden="true">K</span>
             </div>
             <div class="photos" id="photos-grid"></div>
           </section>
+
           <div class="actions">
-            <div id="msg" class="msg"></div>
+            <p class="note">Textos e fotos são salvos juntos. Fotos são recortadas no formato de cada espaço (capa 16:9, pratos e galeria 4:5) e convertidas para WebP.</p>
             <button class="button upload-btn" type="button" id="save-btn">Salvar todas as alterações</button>
           </div>
+          <div id="msg" class="msg" role="status" aria-live="polite"></div>
         </form>
+
+        <!-- L. Cardápio -->
+        <section class="panel menu-panel" id="cardapio" aria-labelledby="menu-admin-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="menu-admin-title">Cardápio</h2>
+              <p>Crie, edite e exclua categorias e itens exibidos na página Cardápio do site.</p>
+            </div><span class="section-mark" aria-hidden="true">L</span>
+          </div>
+          <div class="menu-toolbar">
+            <div class="menu-toolbar-actions">
+              <button class="button" type="button" id="add-category-btn">Nova categoria</button>
+              <button class="button button-ghost" type="button" id="add-item-btn">Novo item</button>
+            </div>
+            <a class="menu-view-link" href="/cardapio" target="_blank" rel="noreferrer">Abrir página do cardápio</a>
+          </div>
+          <div id="menu-msg" class="msg" role="status" aria-live="polite"></div>
+          <div id="menu-list" class="menu-admin-list">
+            <p class="menu-admin-empty">Carregando cardápio…</p>
+          </div>
+        </section>
       </div>
     </main>
   </div>
-  <script>
-    // Caminho base: servidor serve /images/ de site/images/
-    const IMG_BASE = '/images/';
 
-    const PHOTO_CONFIG = [
-      { name: 'ambiente.webp', label: 'Foto de capa (Hero)', hint: 'Imagem de fundo da seção principal. Paisagem funciona melhor.' },
-      { name: 'prato-1.webp', label: 'Prato 1 (Destaque)', hint: 'Primeiro prato em destaque no cardápio.' },
-      { name: 'prato-2.webp', label: 'Prato 2 (Destaque)', hint: 'Segundo prato em destaque no cardápio.' },
-      { name: 'prato-3.webp', label: 'Prato 3 (Destaque)', hint: 'Terceiro prato em destaque no cardápio.' },
-      { name: 'familia.webp', label: 'Foto "Nossa casa"', hint: 'Foto da seção de história/ambiente.' },
-      { name: 'galeria-1.webp', label: 'Galeria 1', hint: 'Primeira foto da galeria.' },
-      { name: 'galeria-2.webp', label: 'Galeria 2', hint: 'Segunda foto da galeria.' },
-      { name: 'galeria-3.webp', label: 'Galeria 3', hint: 'Terceira foto da galeria.' }
-    ];
+  <dialog class="admin-dialog" id="category-dialog" aria-labelledby="category-dialog-title">
+    <form class="dialog-card" id="category-form">
+      <h2 id="category-dialog-title">Nova categoria</h2>
+      <div class="field">
+        <label for="category-name">Nome da categoria</label>
+        <input id="category-name" name="category-name" maxlength="60" required>
+      </div>
+      <p class="dialog-msg" id="category-form-msg" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button button-ghost" type="button" id="category-cancel">Cancelar</button>
+        <button class="button" type="submit" id="category-save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 
-    const photosGrid = document.getElementById('photos-grid');
-    const msgEl = document.getElementById('msg');
-    const saveBtn = document.getElementById('save-btn');
-    const statusEl = document.getElementById('status');
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Verificando acesso…';
+  <dialog class="admin-dialog" id="item-dialog" aria-labelledby="item-dialog-title">
+    <form class="dialog-card" id="item-form">
+      <h2 id="item-dialog-title">Novo item</h2>
+      <div class="fields">
+        <div class="field full">
+          <label for="item-name">Nome do item</label>
+          <input id="item-name" name="item-name" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="item-category">Categoria</label>
+          <select id="item-category" name="item-category" required></select>
+        </div>
+        <div class="field">
+          <label for="item-price">Valor (R$)</label>
+          <input id="item-price" name="item-price" type="number" min="0" step="0.01" inputmode="decimal" required>
+        </div>
+        <div class="field full" id="item-new-category-field" hidden>
+          <label for="item-new-category">Nome da nova categoria</label>
+          <input id="item-new-category" name="item-new-category" maxlength="60" placeholder="Ex.: Pratos do dia">
+        </div>
+        <div class="field full">
+          <label for="item-description">Descrição</label>
+          <textarea id="item-description" name="item-description" maxlength="300" required></textarea>
+        </div>
+        <div class="field full">
+          <label for="item-image">Imagem</label>
+          <div class="item-image-preview" id="item-image-preview"><span>Sem imagem</span></div>
+          <input id="item-image" name="item-image" type="file" accept="image/webp,image/jpeg,image/png,image/gif">
+          <p class="hint">Formatos: WebP, JPG, PNG ou GIF (até 30 MB). A imagem é recortada em 4:3 (800×600) e convertida para WebP ao salvar.</p>
+        </div>
+      </div>
+      <p class="dialog-msg" id="item-form-msg" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button button-ghost" type="button" id="item-cancel">Cancelar</button>
+        <button class="button" type="submit" id="item-save">Salvar item</button>
+      </div>
+    </form>
+  </dialog>
 
-    function imgUrl(name) {
-      return IMG_BASE + name + '?v=' + Date.now();
-    }
-
-    function renderPhotoFields() {
-      photosGrid.innerHTML = '';
-      PHOTO_CONFIG.forEach((cfg, idx) => {
-        const div = document.createElement('div');
-        div.className = 'photo-field';
-        div.innerHTML = `
-          <div class="photo-preview" id="preview-${idx}">
-            <span class="current-badge">Atual</span>
-            <img src="${imgUrl(cfg.name)}" alt="${cfg.label}">
-          </div>
-          <label for="photo-${idx}">${cfg.label}</label>
-          <input type="file" id="photo-${idx}" name="photo-${idx}" accept="image/*" data-filename="${cfg.name}">
-          <p class="hint">${cfg.hint}</p>
-        `;
-        photosGrid.appendChild(div);
-
-        const input = div.querySelector('input[type=file]');
-        const preview = div.querySelector('.photo-preview');
-        input.addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (file) {
-            const url = URL.createObjectURL(file);
-            preview.innerHTML = `<span class="current-badge">Nova</span><img src="${url}" alt="${cfg.label}">`;
-          }
-        });
-      });
-    }
-
-    function showMsg(text, isError = false) {
-      msgEl.textContent = text;
-      msgEl.className = 'msg ' + (isError ? 'error' : 'success');
-    }
-
-    async function checkApi() {
-      try {
-        const res = await fetch('/api/health');
-        if (res.ok) {
-          statusEl.textContent = 'Conectado ao servidor';
-          statusEl.style.color = '#2e7d32';
-        } else throw new Error();
-      } catch {
-        statusEl.textContent = 'Modo local (sem API de upload)';
-        statusEl.style.color = '#c62828';
-      }
-    }
-
-    async function uploadPhoto(file, filename) {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('filename', filename);
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Erro desconhecido' }));
-        throw new Error(err.error || 'Falha no upload');
-      }
-      return res.json();
-    }
-
-    saveBtn.addEventListener('click', async () => {
-      // Verifica autenticação antes de permitir upload
-      const authRes = await fetch('/api/me', { credentials: 'include' });
-      if (!authRes.ok) {
-        showMsg('Sessão expirada. Faça login novamente.', true);
-        window.location.href = '/admin/login.html';
-        return;
-      }
-
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Salvando…';
-
-      const filesToUpload = [];
-      PHOTO_CONFIG.forEach((cfg, idx) => {
-        const input = document.getElementById(`photo-${idx}`);
-        if (input.files[0]) {
-          filesToUpload.push({ file: input.files[0], filename: cfg.name, label: cfg.label });
-        }
-      });
-
-      if (filesToUpload.length === 0) {
-        showMsg('Nenhuma foto nova selecionada.', false);
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Salvar todas as alterações';
-        return;
-      }
-
-      let successCount = 0;
-      for (const item of filesToUpload) {
-        try {
-          await uploadPhoto(item.file, item.filename);
-          successCount++;
-          showMsg(`${successCount}/${filesToUpload.length} fotos enviadas…`, false);
-        } catch (err) {
-          showMsg(`Erro ao enviar "${item.label}": ${err.message}`, true);
-          saveBtn.disabled = false;
-          saveBtn.textContent = 'Salvar todas as alterações';
-          return;
-        }
-      }
-
-      showMsg(`✅ ${successCount} foto(s) atualizada(s) com sucesso! Recarregue o site para ver as mudanças.`, false);
-      renderPhotoFields();
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'Salvar todas as alterações';
-    });
-
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-      await fetch('/api/logout', { method: 'POST', credentials: 'include' });
-      window.location.href = '/admin/login.html';
-    });
-
-    renderPhotoFields();
-    checkApi();
-    checkAuth();
-
-    async function checkAuth() {
-      try {
-        const res = await fetch('/api/me', { credentials: 'include' });
-        if (res.ok) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = 'Salvar todas as alterações';
-        } else {
-          window.location.href = '/admin/login.html';
-        }
-      } catch {
-        window.location.href = '/admin/login.html';
-      }
-    }
-  </script>
+  <script src="/admin/admin.js" defer></script>
+  <script src="/admin/conteudo-admin.js" defer></script>
+  <script src="/admin/cardapio-admin.js" defer></script>
 </body>
 
 </html>

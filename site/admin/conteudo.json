@@ -1,0 +1,152 @@
+{
+  "restaurante": {
+    "nome": "Bistrô 3 Irmãos",
+    "subtitulo": "Restaurante & Bar",
+    "instagram": "@bistro3irmaos",
+    "telefone": "(11) 91080-0610",
+    "endereco": "Av. Dom Rodrigo Sanches, 1097 - Jardim Amalia, São Paulo - SP, 05892-360",
+    "mensagemWhatsapp": "Olá! Vim pelo site do Bistrô 3 Irmãos e gostaria de fazer um pedido.",
+    "horarios": [
+      { "dia": "Domingo", "horario": "11:30–16:00" },
+      { "dia": "Segunda-feira", "horario": "11:00–17:00" },
+      { "dia": "Terça-feira", "horario": "Fechado" },
+      { "dia": "Quarta-feira", "horario": "11:00–17:00" },
+      { "dia": "Quinta-feira", "horario": "11:00–17:00" },
+      { "dia": "Sexta-feira", "horario": "11:00–17:00" },
+      { "dia": "Sábado", "horario": "11:00–17:00" }
+    ]
+  },
+  "topo": {
+    "heroSelo": "Bistrô 3 Irmãos · Desde 2020",
+    "heroTitulo": "Tem lugar à mesa.",
+    "heroTexto": "Feijoada, baião de dois, massas frescas e pratos executivos feitos por aqui, no Jardim Amalia. Peça pelo WhatsApp ou venha almoçar com a gente.",
+    "heroBotaoPrincipal": "Pedir pelo WhatsApp",
+    "heroBotaoSecundario": "Ver cardápio",
+    "botaoTopo": "Pedir no WhatsApp",
+    "botaoFlutuante": "Pedir no WhatsApp",
+    "statusAberto": "Aberto agora",
+    "statusFechado": "Fechado agora",
+    "statusFecha": "fecha às",
+    "statusAbre": "abre"
+  },
+  "numeros": {
+    "notaValor": "4,1",
+    "notaRotulo": "de 5 no Google",
+    "avaliacoesValor": "14",
+    "avaliacoesRotulo": "avaliações no Google",
+    "anosValor": "6",
+    "anosRotulo": "anos de casa, desde 2020"
+  },
+  "sobre": {
+    "selo": "Feito em família",
+    "titulo": "Um bistrô para se sentir em casa.",
+    "texto": "O Bistrô 3 Irmãos nasceu em 2020, no Jardim Amalia, com uma ideia simples: servir comida caprichada, daquelas que a gente encontra na mesa de casa.\nAqui a feijoada de sábado, o virado à paulista, o baião de dois e as massas frescas dividem espaço com pratos executivos preparados todos os dias. Chegue sem pressa e peça o seu.",
+    "link": "Veja mais no Instagram"
+  },
+  "destaques": {
+    "selo": "Da nossa cozinha",
+    "titulo": "Pratos que falam por si.",
+    "texto": "Um gostinho do que sai da nossa cozinha. O cardápio muda ao longo da semana — veja a página completa ou chame no WhatsApp.",
+    "botao": "Quero pedir pelo WhatsApp",
+    "linkCardapio": "Ver cardápio completo",
+    "itens": [
+      {
+        "titulo": "Nhoque de Mandioquinha com Iscas de Contra Filé",
+        "descricao": "Massa fresca de mandioquinha com molho de tomate da casa, manjericão e iscas de contra filé.",
+        "mensagemWhatsapp": "Olá! Quero pedir o Nhoque de Mandioquinha com Iscas de Contra Filé."
+      },
+      {
+        "titulo": "Parmegiana de Frango",
+        "descricao": "Filé de frango empanado, molho de tomate e queijo gratinado, acompanhado de arroz e batata frita.",
+        "mensagemWhatsapp": "Olá! Quero pedir a Parmegiana de Frango."
+      },
+      {
+        "titulo": "Salmão Grelhado com Legumes",
+        "descricao": "Salmão grelhado com legumes ao ponto e um toque de limão.",
+        "mensagemWhatsapp": "Olá! Quero pedir o Salmão Grelhado com Legumes."
+      }
+    ]
+  },
+  "galeria": {
+    "selo": "Um pouquinho da casa",
+    "titulo": "Momentos à mesa.",
+    "texto": "Pratos reais, servidos por aqui e publicados no nosso Instagram.",
+    "fotos": [
+      { "legenda": "Feijoada completa" },
+      { "legenda": "Lasanha da Casa" },
+      { "legenda": "Virado à Paulista" },
+      { "legenda": "Filé de Tilápia com Baião de Dois" },
+      { "legenda": "Camarão na Mini Moranga" },
+      { "legenda": "Picanha com arroz biro-biro" }
+    ]
+  },
+  "depoimentos": {
+    "selo": "Quem já sentou à mesa",
+    "titulo": "O que dizem no Google.",
+    "texto": "Depoimentos reais de clientes, publicados no Google.",
+    "linkTexto": "Ver avaliações publicadas no Google",
+    "link": "https://search.google.com/local/reviews?placeid=ChIJhecWffNTzpQRSZ6-RNPNg3w",
+    "itens": [
+      {
+        "nome": "Paula C.",
+        "nota": "5",
+        "texto": "Ambiente agradável, ótimo serviço e comida muito boa! Pedimos feijoada, a quantidade é excelente e muito gostosa."
+      },
+      { "nome": "", "nota": "5", "texto": "" },
+      { "nome": "", "nota": "5", "texto": "" }
+    ]
+  },
+  "faq": {
+    "selo": "Dúvidas frequentes",
+    "titulo": "Antes de vir.",
+    "texto": "Horários, reservas e pedidos. Se ficar alguma dúvida, chame no WhatsApp.",
+    "itens": [
+      {
+        "pergunta": "Qual é o horário de funcionamento?",
+        "resposta": "De domingo a segunda e de quarta a sábado. Domingo das 11h30 às 16h e nos demais dias das 11h às 17h. Às terças-feiras o bistrô fica fechado."
+      },
+      {
+        "pergunta": "Vocês abrem às terças-feiras?",
+        "resposta": "Não. Às terças-feiras o bistrô fica fechado e voltamos a abrir na quarta, às 11h."
+      },
+      {
+        "pergunta": "Onde fica o Bistrô 3 Irmãos?",
+        "resposta": "Na Av. Dom Rodrigo Sanches, 1097 - Jardim Amalia, São Paulo - SP, CEP 05892-360."
+      },
+      {
+        "pergunta": "Como faço para reservar uma mesa?",
+        "resposta": "Fale com a gente pelo WhatsApp (11) 91080-0610 para consultar reservas e disponibilidade de mesas."
+      },
+      {
+        "pergunta": "Quais são as formas de pagamento?",
+        "resposta": "As formas de pagamento aceitas podem ser confirmadas pelo WhatsApp antes de fazer seu pedido."
+      },
+      {
+        "pergunta": "Tem estacionamento?",
+        "resposta": "Consulte pelo WhatsApp as opções de estacionamento antes de vir."
+      },
+      {
+        "pergunta": "Vocês fazem entrega?",
+        "resposta": "Sim. O restaurante também atende como comida para viagem e há pedidos por aplicativos de entrega. Para pedir direto com a casa, chame no WhatsApp."
+      }
+    ]
+  },
+  "localizacao": {
+    "selo": "Como chegar",
+    "titulo": "Encontre nosso cantinho.",
+    "texto": "Estamos no Jardim Amalia, na Av. Dom Rodrigo Sanches, 1097. O mapa só carrega quando você clicar, para a página abrir mais rápido.",
+    "horariosTitulo": "Horários",
+    "link": "Traçar rota no Google Maps",
+    "mapaTitulo": "Carregar mapa",
+    "mapaTexto": "Clique para ver o mapa do Google Maps",
+    "mapaLink": "https://www.google.com/maps/dir/?api=1&destination=Av.+Dom+Rodrigo+Sanches%2C+1097+-+Jardim+Amalia%2C+S%C3%A3o+Paulo+-+SP%2C+05892-360"
+  },
+  "rodape": {
+    "texto": "Bistrô 3 Irmãos · Comida feita com carinho, desde 2020.",
+    "contatoTitulo": "Contato",
+    "redesTitulo": "Redes",
+    "razaoSocial": "",
+    "cnpj": "",
+    "politicaTexto": "Política de Privacidade"
+  }
+}

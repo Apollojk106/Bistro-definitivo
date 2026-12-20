@@ -7,6 +7,9 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3"
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3",
+    "otplib": "^13.6.0",
+    "qrcode": "^1.5.4"
   }
 }

@@ -1,0 +1,38 @@
+{
+  "Pratos": {
+    "Parmegiana": {
+      "descricao": "Arroz soltinho, batata frita com páprica e uma parmegiana caprichada.",
+      "valor": 50.06,
+      "imagem": "/admin/cardapio/imagens/parmegiana.webp"
+    },
+    "slk": {
+      "descricao": "as",
+      "valor": 21,
+      "imagem": "/admin/cardapio/imagens/pratos-slk.png"
+    }
+  },
+  "Sobremesas": {
+    "Pudim de leite condensado": {
+      "descricao": "Pudim de leite condensado com calda de caramelo.",
+      "valor": 12.9,
+      "imagem": "/admin/cardapio/imagens/pudim.webp"
+    },
+    "Danone caseiro de morango": {
+      "descricao": "Danone caseiro cremoso com morangos frescos.",
+      "valor": 9.9,
+      "imagem": "/admin/cardapio/imagens/danone-caseiro.webp"
+    }
+  },
+  "Bebidas": {
+    "Caipirinha de limão": {
+      "descricao": "Cachaça, limão e gelo, preparada na hora.",
+      "valor": 18.9,
+      "imagem": "/admin/cardapio/imagens/drink-limao.webp"
+    },
+    "Limonada com hortelã": {
+      "descricao": "Limão, hortelã e gelo em uma limonada refrescante.",
+      "valor": 9.9,
+      "imagem": "/admin/cardapio/imagens/limonada-hortela.webp"
+    }
+  }
+}
