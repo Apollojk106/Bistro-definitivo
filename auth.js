@@ -1,5 +1,11 @@
 const jwt = require('jsonwebtoken');
-const { verifySync } = require('otplib');
+
+// otplib v13 é ESM puro; import() dinâmico evita ERR_REQUIRE_ESM no runtime da Vercel.
+let otplibPromise = null;
+function loadOtplib() {
+  if (!otplibPromise) otplibPromise = import('otplib');
+  return otplibPromise;
+}
 
 class AuthManager {
   constructor(config = {}) {
@@ -8,7 +14,7 @@ class AuthManager {
     this.loginMaxAttempts = config.loginMaxAttempts || parseInt(process.env.LOGIN_MAX_ATTEMPTS || '5', 10);
     this.loginBlockMinutes = config.loginBlockMinutes || parseInt(process.env.LOGIN_BLOCK_MINUTES || '15', 10);
     this.loginAttempts = new Map();
-    // Bloqueia reuso do mesmo código TOTP por 60s (a janela aceita ±1 passo de 30s)
+    // Bloqueia reuso do mesmo código TOTP por 60s (janela aceita ±30s, um passo de cada lado)
     this.usedTotpTokens = new Map();
   }
 
@@ -67,19 +73,26 @@ class AuthManager {
     return jwt.sign(payload, this.secret, { expiresIn: this.jwtExpires });
   }
 
-  setAuthCookie(res, token) {
-    res.setHeader('Set-Cookie', `token=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${12 * 60 * 60}`);
+  isSecure(req) {
+    if (process.env.VERCEL) return true;
+    return Boolean(req && req.headers && req.headers['x-forwarded-proto'] === 'https');
   }
 
-  clearAuthCookie(res) {
-    res.setHeader('Set-Cookie', 'token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+  setAuthCookie(res, token, req) {
+    const secure = this.isSecure(req) ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `token=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${12 * 60 * 60}${secure}`);
+  }
+
+  clearAuthCookie(res, req) {
+    const secure = this.isSecure(req) ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`);
   }
 
   totpConfigured() {
     return Boolean(process.env.ADMIN_TOTP_SECRET);
   }
 
-  verifyTotpCode(code) {
+  async verifyTotpCode(code) {
     const secret = process.env.ADMIN_TOTP_SECRET;
     const cleanCode = String(code || '').trim();
     if (!secret || !/^\d{6}$/.test(cleanCode)) return false;
@@ -91,7 +104,8 @@ class AuthManager {
     if (this.usedTotpTokens.has(cleanCode)) return false;
 
     try {
-      const result = verifySync({ secret, token: cleanCode, epochTolerance: [1, 1] });
+      const { verifySync } = await loadOtplib();
+      const result = verifySync({ secret, token: cleanCode, epochTolerance: [30, 30] });
       if (result.valid) {
         this.usedTotpTokens.set(cleanCode, now);
         return true;

@@ -102,6 +102,12 @@ function requireAuth(req, res) {
   return payload;
 }
 
+function readOnlyOnVercel(res) {
+  if (!process.env.VERCEL) return false;
+  sendJson(res, 503, { error: 'Edição disponível apenas no servidor local.' });
+  return true;
+}
+
 function parseMultipart(buffer, boundary) {
   const boundaryBuffer = Buffer.from(`--${boundary}`);
   const result = { fields: {}, file: null };
@@ -139,6 +145,14 @@ function parseMultipart(buffer, boundary) {
 }
 
 function readBody(req, maxBytes) {
+  // Na Vercel o runtime pode já ter lido o stream e populado req.body.
+  if (req.body !== undefined && req.body !== null) {
+    const buf = Buffer.isBuffer(req.body) ? req.body
+      : typeof req.body === 'string' ? Buffer.from(req.body)
+      : Buffer.from(JSON.stringify(req.body));
+    if (maxBytes && buf.length > maxBytes) return Promise.reject(new Error('too_large'));
+    return Promise.resolve(buf);
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -348,7 +362,7 @@ function validateConteudo(data) {
   return null;
 }
 
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = req.url.split('?')[0];
 
   // LOGIN LOCAL
@@ -385,7 +399,7 @@ const server = http.createServer(async (req, res) => {
 
       authManager.resetAttempts(ip);
       const token = authManager.createToken({ user, role: 'admin' });
-      authManager.setAuthCookie(res, token);
+      authManager.setAuthCookie(res, token, req);
       sendJson(res, 200, { ok: true });
     } catch {
       sendJson(res, 400, { error: 'Requisição inválida' });
@@ -414,10 +428,10 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, { error: 'Login por autenticador desativado no servidor.' });
         return;
       }
-      if (authManager.verifyTotpCode(code)) {
+      if (await authManager.verifyTotpCode(code)) {
         authManager.resetAttempts(ip);
         const token = authManager.createToken({ user: ADMIN_USER, role: 'admin', method: 'totp' });
-        authManager.setAuthCookie(res, token);
+        authManager.setAuthCookie(res, token, req);
         sendJson(res, 200, { ok: true });
         return;
       }
@@ -448,7 +462,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url === '/admin/logout' && req.method === 'POST') {
-    authManager.clearAuthCookie(res);
+    authManager.clearAuthCookie(res, req);
     sendJson(res, 200, { ok: true });
     return;
   }
@@ -468,6 +482,7 @@ const server = http.createServer(async (req, res) => {
   // UPLOAD DE FOTOS DO SITE
   if (url === '/api/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -497,6 +512,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url === '/api/cardapio' && req.method === 'PUT') {
     if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -513,6 +529,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url === '/api/conteudo' && req.method === 'PUT') {
     if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -529,6 +546,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url === '/api/cardapio/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -608,8 +626,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
   });
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`Servidor modular rodando em http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  http.createServer(handler).listen(PORT, () => {
+    console.log(`Servidor modular rodando em http://localhost:${PORT}`);
+  });
+}
+
+module.exports = handler;
