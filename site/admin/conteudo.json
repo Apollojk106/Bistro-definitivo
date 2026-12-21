@@ -1,19 +1,40 @@
 {
   "restaurante": {
     "nome": "Bistrô 3 Irmãos",
-    "subtitulo": "Restaurante & Bar",
+    "subtitulo": "Cozinha Afetiva & Bar",
     "instagram": "@bistro3irmaos",
     "telefone": "(11) 91080-0610",
-    "endereco": "Av. Dom Rodrigo Sanches, 1097 - Jardim Amalia, São Paulo - SP, 05892-360",
-    "mensagemWhatsapp": "Olá! Vim pelo site do Bistrô 3 Irmãos e gostaria de fazer um pedido.",
+    "endereco": "Av. Dom Rodrigo Sanches, 1097 - Jardim Amalia, São Paulo - SP",
+    "mensagemWhatsapp": "Olá! Gostaria de reservar uma mesa ou fazer um pedido.",
     "horarios": [
-      { "dia": "Domingo", "horario": "11:30–16:00" },
-      { "dia": "Segunda-feira", "horario": "11:00–17:00" },
-      { "dia": "Terça-feira", "horario": "Fechado" },
-      { "dia": "Quarta-feira", "horario": "11:00–17:00" },
-      { "dia": "Quinta-feira", "horario": "11:00–17:00" },
-      { "dia": "Sexta-feira", "horario": "11:00–17:00" },
-      { "dia": "Sábado", "horario": "11:00–17:00" }
+      {
+        "dia": "Domingo",
+        "horario": "11:30–16:00"
+      },
+      {
+        "dia": "Segunda-feira",
+        "horario": "11:00–17:00"
+      },
+      {
+        "dia": "Terça-feira",
+        "horario": "Fechado"
+      },
+      {
+        "dia": "Quarta-feira",
+        "horario": "11:00–17:00"
+      },
+      {
+        "dia": "Quinta-feira",
+        "horario": "11:00–17:00"
+      },
+      {
+        "dia": "Sexta-feira",
+        "horario": "11:00–17:00"
+      },
+      {
+        "dia": "Sábado",
+        "horario": "11:00–17:00"
+      }
     ]
   },
   "topo": {
@@ -38,10 +59,10 @@
     "anosRotulo": "anos de casa, desde 2020"
   },
   "sobre": {
-    "selo": "Feito em família",
-    "titulo": "Um bistrô para se sentir em casa.",
-    "texto": "O Bistrô 3 Irmãos nasceu em 2020, no Jardim Amalia, com uma ideia simples: servir comida caprichada, daquelas que a gente encontra na mesa de casa.\nAqui a feijoada de sábado, o virado à paulista, o baião de dois e as massas frescas dividem espaço com pratos executivos preparados todos os dias. Chegue sem pressa e peça o seu.",
-    "link": "Veja mais no Instagram"
+    "selo": "Cozinha com Alma",
+    "titulo": "Onde o sabor encontra o aconchego.",
+    "texto": "No coração do Jardim Amalia, o Bistrô 3 Irmãos é o destino de quem busca comida de verdade, feita com tempo e carinho. Nossa cozinha celebra clássicos brasileiros como a feijoada e o baião de dois, além de massas artesanais que abraçam o paladar. Um refúgio familiar pronto para te receber com o melhor da nossa mesa.",
+    "link": "Siga-nos no Instagram"
   },
   "destaques": {
     "selo": "Da nossa cozinha",
@@ -51,19 +72,19 @@
     "linkCardapio": "Ver cardápio completo",
     "itens": [
       {
-        "titulo": "Nhoque de Mandioquinha com Iscas de Contra Filé",
-        "descricao": "Massa fresca de mandioquinha com molho de tomate da casa, manjericão e iscas de contra filé.",
-        "mensagemWhatsapp": "Olá! Quero pedir o Nhoque de Mandioquinha com Iscas de Contra Filé."
+        "titulo": "Nhoque Artesanal de Mandioquinha",
+        "descricao": "Massa fresca preparada diariamente, servida com iscas suculentas de contra filé e molho pomodoro rústico.",
+        "mensagemWhatsapp": "Olá! Quero pedir o Nhoque de Mandioquinha."
       },
       {
-        "titulo": "Parmegiana de Frango",
-        "descricao": "Filé de frango empanado, molho de tomate e queijo gratinado, acompanhado de arroz e batata frita.",
+        "titulo": "Parmegiana Crocante",
+        "descricao": "Filé de frango empanado na farinha panko, gratinado com muçarela e servido com acompanhamentos clássicos.",
         "mensagemWhatsapp": "Olá! Quero pedir a Parmegiana de Frango."
       },
       {
-        "titulo": "Salmão Grelhado com Legumes",
-        "descricao": "Salmão grelhado com legumes ao ponto e um toque de limão.",
-        "mensagemWhatsapp": "Olá! Quero pedir o Salmão Grelhado com Legumes."
+        "titulo": "Salmão Grelhado no Ponto",
+        "descricao": "Posta de salmão selecionada, acompanhada de legumes da estação salteados no azeite de ervas.",
+        "mensagemWhatsapp": "Olá! Quero pedir o Salmão Grelhado."
       }
     ]
   },
@@ -72,12 +93,24 @@
     "titulo": "Momentos à mesa.",
     "texto": "Pratos reais, servidos por aqui e publicados no nosso Instagram.",
     "fotos": [
-      { "legenda": "Feijoada completa" },
-      { "legenda": "Lasanha da Casa" },
-      { "legenda": "Virado à Paulista" },
-      { "legenda": "Filé de Tilápia com Baião de Dois" },
-      { "legenda": "Camarão na Mini Moranga" },
-      { "legenda": "Picanha com arroz biro-biro" }
+      {
+        "legenda": "Feijoada completa"
+      },
+      {
+        "legenda": "Lasanha da Casa"
+      },
+      {
+        "legenda": "Virado à Paulista"
+      },
+      {
+        "legenda": "Filé de Tilápia com Baião de Dois"
+      },
+      {
+        "legenda": "Camarão na Mini Moranga"
+      },
+      {
+        "legenda": "Picanha com arroz biro-biro"
+      }
     ]
   },
   "depoimentos": {
@@ -88,12 +121,20 @@
     "link": "https://search.google.com/local/reviews?placeid=ChIJhecWffNTzpQRSZ6-RNPNg3w",
     "itens": [
       {
-        "nome": "Paula C.",
+        "nome": "Paula Caldeira",
         "nota": "5",
         "texto": "Ambiente agradável, ótimo serviço e comida muito boa! Pedimos feijoada, a quantidade é excelente e muito gostosa."
       },
-      { "nome": "", "nota": "5", "texto": "" },
-      { "nome": "", "nota": "5", "texto": "" }
+      {
+        "nome": "Claudio Almeida",
+        "nota": "5",
+        "texto": "Refeição saborosíssima indico me surpreendeu parabéns."
+      },
+      {
+        "nome": "Angela Melo",
+        "nota": "4",
+        "texto": "A comida muito saborosa, porém pedi uma costela com mandioca e só chegou a costela de mandioca tinha nada em nenhuma das Marmitex."
+      }
     ]
   },
   "faq": {
@@ -143,10 +184,10 @@
   },
   "rodape": {
     "texto": "Bistrô 3 Irmãos · Comida feita com carinho, desde 2020.",
+    "politicaTexto": "Política de Privacidade",
     "contatoTitulo": "Contato",
     "redesTitulo": "Redes",
     "razaoSocial": "",
-    "cnpj": "",
-    "politicaTexto": "Política de Privacidade"
+    "cnpj": ""
   }
 }

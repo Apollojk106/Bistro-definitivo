@@ -1,7 +1,9 @@
+const AuthManager = require('./auth');
+const { detectImageExt, processAndSaveImage } = require('./imageProcessor');
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
 function loadEnv() {
@@ -30,12 +32,11 @@ const CARDAPIO_DIR = path.join(PUBLIC_DIR, 'admin', 'cardapio');
 const CARDAPIO_FILE = path.join(CARDAPIO_DIR, 'cardapio.json');
 const CARDAPIO_IMAGES_DIR = path.join(CARDAPIO_DIR, 'imagens');
 const CONTEUDO_FILE = path.join(PUBLIC_DIR, 'admin', 'conteudo.json');
+
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
-const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret';
-const JWT_EXPIRES = process.env.JWT_EXPIRES || '12h';
-const LOGIN_MAX_ATTEMPTS = parseInt(process.env.LOGIN_MAX_ATTEMPTS || '5', 10);
-const LOGIN_BLOCK_MINUTES = parseInt(process.env.LOGIN_BLOCK_MINUTES || '15', 10);
+
+const authManager = new AuthManager();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -53,39 +54,6 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
 };
-
-// Controle de tentativas por IP (em memória)
-const loginAttempts = new Map(); // ip -> { count, blockedUntil }
-
-function getClientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (fwd) return String(fwd).split(',')[0].trim();
-  return req.socket.remoteAddress || 'unknown';
-}
-
-function isBlocked(ip) {
-  const entry = loginAttempts.get(ip);
-  if (!entry) return false;
-  if (entry.blockedUntil && Date.now() < entry.blockedUntil) return true;
-  if (entry.blockedUntil && Date.now() >= entry.blockedUntil) {
-    loginAttempts.delete(ip);
-    return false;
-  }
-  return false;
-}
-
-function registerFail(ip) {
-  const entry = loginAttempts.get(ip) || { count: 0, blockedUntil: 0 };
-  entry.count++;
-  if (entry.count >= LOGIN_MAX_ATTEMPTS) {
-    entry.blockedUntil = Date.now() + LOGIN_BLOCK_MINUTES * 60 * 1000;
-  }
-  loginAttempts.set(ip, entry);
-}
-
-function resetAttempts(ip) {
-  loginAttempts.delete(ip);
-}
 
 function getMimeType(filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -125,30 +93,8 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
-function parseCookies(req) {
-  const header = req.headers.cookie || '';
-  const out = {};
-  header.split(';').forEach(p => {
-    const i = p.indexOf('=');
-    if (i > -1) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
-  });
-  return out;
-}
-
-function verifyToken(req) {
-  const cookies = parseCookies(req);
-  const token = cookies.token;
-  if (!token) return null;
-  try {
-    const payload = jwt.verify(token, SESSION_SECRET);
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
 function requireAuth(req, res) {
-  const payload = verifyToken(req);
+  const payload = authManager.verifyToken(req);
   if (!payload) {
     sendJson(res, 401, { error: 'Não autenticado' });
     return null;
@@ -227,17 +173,7 @@ function normalizeExt(ext) {
   return ext === '.jpeg' ? '.jpg' : ext;
 }
 
-// Detecta o formato real pelo conteúdo (não confia só na extensão enviada).
-function detectImageExt(data) {
-  if (!data || data.length < 12) return null;
-  if (data[0] === 0xFF && data[1] === 0xD8 && data[2] === 0xFF) return '.jpg';
-  if (data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4E && data[3] === 0x47) return '.png';
-  if (data.slice(0, 4).toString('latin1') === 'RIFF' && data.slice(8, 12).toString('latin1') === 'WEBP') return '.webp';
-  if (data.slice(0, 4).toString('latin1') === 'GIF8') return '.gif';
-  return null;
-}
-
-function readMultipart(req, res) {
+function readMultipartReq(req, res) {
   const contentType = req.headers['content-type'] || '';
   if (!contentType.includes('multipart/form-data')) {
     sendJson(res, 400, { error: 'Content-Type deve ser multipart/form-data' });
@@ -276,7 +212,6 @@ function validateCardapio(data) {
   return null;
 }
 
-// Estrutura do index: cada chave mapeia para o tamanho máximo do texto.
 const CONTEUDO_SCHEMA = {
   restaurante: { nome: 80, subtitulo: 80, instagram: 120, telefone: 40, endereco: 200, mensagemWhatsapp: 300 },
   topo: {
@@ -293,7 +228,6 @@ const CONTEUDO_SCHEMA = {
   rodape: { texto: 200, contatoTitulo: 60, redesTitulo: 60, razaoSocial: 140, cnpj: 30, politicaTexto: 60 }
 };
 const CONTEUDO_OPCIONAIS = new Set(['rodape.razaoSocial', 'rodape.cnpj']);
-// Listas validadas à parte (horários e itens repetidos).
 const CONTEUDO_ARRAYS = { restaurante: ['horarios'], destaques: ['itens'], galeria: ['fotos'], depoimentos: ['itens'], faq: ['itens'] };
 
 function validarItens(itens, quantidade, nome) {
@@ -314,7 +248,6 @@ function validarUrl(valor, rotulo) {
   return `${rotulo}: use um link http(s) válido.`;
 }
 
-// Aceita "Fechado" ou "HH:MM–HH:MM" (com fim depois do início).
 function horarioValido(texto) {
   const t = texto.trim();
   if (/^fechado$/i.test(t)) return true;
@@ -345,7 +278,6 @@ function validateConteudo(data) {
     }
   }
 
-  // Restaurante: telefone/WhatsApp e horários por dia (0 = domingo … 6 = sábado).
   const digitos = data.restaurante.telefone.replace(/\D/g, '');
   if (digitos.length < 10 || digitos.length > 13) return 'Telefone/WhatsApp inválido: informe DDD + número.';
   let erro = validarItens(data.restaurante.horarios, 7, 'Horários');
@@ -358,7 +290,6 @@ function validateConteudo(data) {
     }
   }
 
-  // Destaques: exatamente 3 pratos, cada um com sua mensagem de WhatsApp.
   erro = validarItens(data.destaques.itens, 3, 'Destaques');
   if (erro) return erro;
   for (let i = 0; i < 3; i++) {
@@ -369,7 +300,6 @@ function validateConteudo(data) {
     }
   }
 
-  // Galeria: 6 fotos fixas, legenda obrigatória (vira texto alternativo).
   erro = validarItens(data.galeria.fotos, 6, 'Galeria');
   if (erro) return erro;
   for (let i = 0; i < 6; i++) {
@@ -379,7 +309,6 @@ function validateConteudo(data) {
     }
   }
 
-  // Depoimentos: 3 espaços; os vazios ficam ocultos, pelo menos 1 real preenchido.
   erro = validarItens(data.depoimentos.itens, 3, 'Depoimentos');
   if (erro) return erro;
   let depoimentos = 0;
@@ -398,7 +327,6 @@ function validateConteudo(data) {
   erro = validarUrl(data.depoimentos.link.trim(), 'Link das avaliações do Google');
   if (erro) return erro;
 
-  // FAQ: 7 espaços; entre 5 e 7 preenchidos (pergunta + resposta).
   erro = validarItens(data.faq.itens, 7, 'FAQ');
   if (erro) return erro;
   let perguntas = 0;
@@ -423,15 +351,17 @@ function validateConteudo(data) {
 const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
 
-  // LOGIN
+  // LOGIN LOCAL
   if (url === '/api/login' && req.method === 'POST') {
-    const ip = getClientIp(req);
-
-    if (isBlocked(ip)) {
-      sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${LOGIN_BLOCK_MINUTES} minutos.` });
+    const ip = authManager.getClientIp(req);
+    if (authManager.isBlocked(ip)) {
+      sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
       return;
     }
-
+    if (authManager.totpConfigured()) {
+      sendJson(res, 403, { error: 'Login por senha desativado. Use o código do autenticador.' });
+      return;
+    }
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -443,9 +373,9 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (user !== ADMIN_USER || !bcrypt.compareSync(pass, ADMIN_PASSWORD_HASH)) {
-        registerFail(ip);
-        const entry = loginAttempts.get(ip);
-        const remaining = LOGIN_MAX_ATTEMPTS - (entry?.count || 0);
+        authManager.registerFail(ip);
+        const entry = authManager.loginAttempts.get(ip);
+        const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
         sendJson(res, 401, {
           error: 'Usuário ou senha incorretos',
           remaining: remaining > 0 ? remaining : 0
@@ -453,11 +383,53 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      resetAttempts(ip);
-      const token = jwt.sign({ user, role: 'admin' }, SESSION_SECRET, { expiresIn: JWT_EXPIRES });
-      res.setHeader('Set-Cookie', `token=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${12 * 60 * 60}`);
+      authManager.resetAttempts(ip);
+      const token = authManager.createToken({ user, role: 'admin' });
+      authManager.setAuthCookie(res, token);
       sendJson(res, 200, { ok: true });
-    } catch (e) {
+    } catch {
+      sendJson(res, 400, { error: 'Requisição inválida' });
+    }
+    return;
+  }
+
+  // LOGIN POR AUTENTICADOR (TOTP)
+  if (url === '/api/auth/status' && req.method === 'GET') {
+    sendJson(res, 200, { method: authManager.totpConfigured() ? 'totp' : 'password' });
+    return;
+  }
+
+  if (url === '/api/auth/totp' && req.method === 'POST') {
+    const ip = authManager.getClientIp(req);
+    if (authManager.isBlocked(ip)) {
+      sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
+      return;
+    }
+    try {
+      const body = await readBody(req, MAX_JSON_BYTES);
+      const data = JSON.parse(body.toString() || '{}');
+      const code = String(data.code || '').trim();
+
+      if (!authManager.totpConfigured()) {
+        sendJson(res, 400, { error: 'Login por autenticador desativado no servidor.' });
+        return;
+      }
+      if (authManager.verifyTotpCode(code)) {
+        authManager.resetAttempts(ip);
+        const token = authManager.createToken({ user: ADMIN_USER, role: 'admin', method: 'totp' });
+        authManager.setAuthCookie(res, token);
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
+      authManager.registerFail(ip);
+      const entry = authManager.loginAttempts.get(ip);
+      const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
+      sendJson(res, 401, {
+        error: 'Código inválido ou expirado',
+        remaining: remaining > 0 ? remaining : 0
+      });
+    } catch {
       sendJson(res, 400, { error: 'Requisição inválida' });
     }
     return;
@@ -465,46 +437,38 @@ const server = http.createServer(async (req, res) => {
 
   if (url === '/login' || url === '/login/') {
     const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
-    if (fs.existsSync(loginPage)) {
-      serveFile(res, loginPage);
-    } else {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('404 - login.html não encontrado');
-    }
+    if (fs.existsSync(loginPage)) serveFile(res, loginPage);
+    else { res.writeHead(404); res.end('404'); }
     return;
   }
 
   if (url === '/admin/login' || url === '/admin/login.html') {
-    const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
-    serveFile(res, loginPage);
+    serveFile(res, path.join(PUBLIC_DIR, 'admin', 'login.html'));
     return;
   }
 
-  // LOGOUT
   if (url === '/admin/logout' && req.method === 'POST') {
-    res.setHeader('Set-Cookie', 'token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+    authManager.clearAuthCookie(res);
     sendJson(res, 200, { ok: true });
     return;
   }
 
-  // SESSÃO ATUAL
   if (url === '/api/me' && req.method === 'GET') {
-    const payload = verifyToken(req);
+    const payload = authManager.verifyToken(req);
     if (!payload) { sendJson(res, 401, { error: 'Não autenticado' }); return; }
-    sendJson(res, 200, { user: payload.user });
+    sendJson(res, 200, { user: payload.user || payload.name });
     return;
   }
 
-  // HEALTH
   if (url === '/api/health' && req.method === 'GET') {
     sendJson(res, 200, { ok: true });
     return;
   }
 
-  // UPLOAD DAS FOTOS DO SITE (protegido; só os nomes usados pelo index)
+  // UPLOAD DE FOTOS DO SITE
   if (url === '/api/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
-    const boundary = readMultipart(req, res);
+    const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
     if (!buffer) return;
@@ -514,25 +478,23 @@ const server = http.createServer(async (req, res) => {
       const file = parsed.file;
       if (!filename || !file) { sendJson(res, 400, { error: 'Arquivo ou nome não fornecido' }); return; }
       if (!SITE_PHOTOS.has(filename)) {
-        sendJson(res, 400, { error: 'Foto não permitida. Envie apenas as fotos listadas no painel (hero.webp, prato-1..3.webp, galeria-1..6.webp).' });
+        sendJson(res, 400, { error: 'Foto não permitida.' });
         return;
       }
       if (file.data.length > MAX_IMAGE_BYTES) { sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' }); return; }
-      if (detectImageExt(file.data) !== '.webp') {
-        sendJson(res, 400, { error: 'Envie uma imagem WebP válida (o painel converte automaticamente).' });
+      if (!detectImageExt(file.data)) {
+        sendJson(res, 400, { error: 'Imagem inválida.' });
         return;
       }
       fs.mkdirSync(IMAGES_DIR, { recursive: true });
-      fs.writeFileSync(path.join(IMAGES_DIR, filename), file.data);
-      console.log(`✅ Foto atualizada: ${filename}`);
-      sendJson(res, 200, { ok: true, filename, size: file.data.length });
-    } catch (e) {
-      sendJson(res, 500, { error: 'Erro interno no upload' });
+      await processAndSaveImage(filename, file.data, IMAGES_DIR);
+      sendJson(res, 200, { ok: true, filename });
+    } catch {
+      sendJson(res, 500, { error: 'Erro interno no processamento' });
     }
     return;
   }
 
-  // CARDÁPIO (protegido)
   if (url === '/api/cardapio' && req.method === 'PUT') {
     if (!requireAuth(req, res)) return;
     try {
@@ -544,7 +506,7 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(CARDAPIO_FILE, JSON.stringify(data, null, 2) + '\n');
       sendJson(res, 200, { ok: true });
     } catch (e) {
-      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: e.message === 'too_large' ? 'Conteúdo grande demais.' : 'JSON inválido' });
+      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: 'JSON inválido' });
     }
     return;
   }
@@ -560,14 +522,14 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(CONTEUDO_FILE, JSON.stringify(data, null, 2) + '\n');
       sendJson(res, 200, { ok: true });
     } catch (e) {
-      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: e.message === 'too_large' ? 'Conteúdo grande demais.' : 'JSON inválido' });
+      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: 'JSON inválido' });
     }
     return;
   }
 
   if (url === '/api/cardapio/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
-    const boundary = readMultipart(req, res);
+    const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
     if (!buffer) return;
@@ -578,36 +540,31 @@ const server = http.createServer(async (req, res) => {
       if (!file || !requested) { sendJson(res, 400, { error: 'Arquivo não fornecido' }); return; }
       const ext = path.extname(requested).toLowerCase();
       if (!ALLOWED_UPLOAD_EXTS.includes(ext)) {
-        sendJson(res, 400, { error: 'Formato não permitido. Use WebP, JPEG, PNG ou GIF.' });
+        sendJson(res, 400, { error: 'Formato não permitido.' });
         return;
       }
       if (file.data.length > MAX_IMAGE_BYTES) {
         sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' });
         return;
       }
-      if (normalizeExt(detectImageExt(file.data)) !== normalizeExt(ext)) {
-        sendJson(res, 400, { error: 'O arquivo não corresponde ao formato informado.' });
-        return;
-      }
       const base = path.basename(requested, ext).replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
-      const safeFilename = base + ext;
+      const safeFilename = base + '.webp';
       fs.mkdirSync(CARDAPIO_IMAGES_DIR, { recursive: true });
-      fs.writeFileSync(path.join(CARDAPIO_IMAGES_DIR, safeFilename), file.data);
+      await processAndSaveImage(safeFilename, file.data, CARDAPIO_IMAGES_DIR);
       sendJson(res, 200, { ok: true, path: `/admin/cardapio/imagens/${safeFilename}` });
-    } catch (e) {
+    } catch {
       sendJson(res, 500, { error: 'Erro interno no upload' });
     }
     return;
   }
 
-  // ADMIN: exige JWT; sem JWT → tela de login
+  // ADMIN
   if (url === '/admin' || url === '/admin/' || url === '/admin/index.html') {
-    const payload = verifyToken(req);
+    const payload = authManager.verifyToken(req);
     const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
     const adminPage = path.join(PUBLIC_DIR, 'admin', 'index.html');
     if (!payload) {
-      if (fs.existsSync(loginPage)) serveFile(res, loginPage);
-      else serveFile(res, adminPage);
+      serveFile(res, loginPage);
     } else {
       serveFile(res, adminPage);
     }
@@ -619,19 +576,21 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // CARDÁPIO PÚBLICO
   if (url === '/cardapio' || url === '/cardapio/' || url === '/cardapio.html') {
     serveFile(res, path.join(PUBLIC_DIR, 'cardapio.html'));
     return;
   }
 
-  // POLÍTICA DE PRIVACIDADE
   if (url === '/privacidade' || url === '/privacidade/' || url === '/privacidade.html') {
     serveFile(res, path.join(PUBLIC_DIR, 'privacidade.html'));
     return;
   }
 
-  // SITE PÚBLICO
+  if (url.startsWith('/api/')) {
+    sendJson(res, 404, { error: 'Rota não encontrada' });
+    return;
+  }
+
   let filePath;
   if (url === '/' || url === '') filePath = path.join(PUBLIC_DIR, 'index.html');
   else filePath = path.join(PUBLIC_DIR, url);
@@ -652,9 +611,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Servidor rodando em http://localhost:${PORT}`);
-  console.log(`Site: http://localhost:${PORT}/`);
-  console.log(`Admin (JWT): http://localhost:${PORT}/admin`);
-  console.log(`Login: http://localhost:${PORT}/admin/login.html`);
-  console.log(`Rate limit: ${LOGIN_MAX_ATTEMPTS} tentativas por IP / bloqueio de ${LOGIN_BLOCK_MINUTES} min`);
+  console.log(`Servidor modular rodando em http://localhost:${PORT}`);
 });

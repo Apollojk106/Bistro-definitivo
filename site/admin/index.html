@@ -401,7 +401,8 @@
 
     .photo-preview {
       width: 100%;
-      aspect-ratio: 4/3;
+      max-width: 220px;
+      aspect-ratio: 16/9;
       margin-bottom: .8rem;
       border-radius: 3px;
       background: #e3d9c7;
@@ -415,6 +416,7 @@
     }
 
     .photo-preview.is-portrait {
+      max-width: 160px;
       aspect-ratio: 4/5
     }
 
@@ -861,8 +863,10 @@
       </a>
       <p class="nav-title">Conteúdo do site</p>
       <nav class="side-nav">
-        <a href="#informacoes">Textos e seções</a>
-        <a href="#fotos">Fotos</a>
+        <a href="#informacoes">Informações</a>
+        <a href="#topo">Topo e Hero</a>
+        <a href="#destaques">Destaques</a>
+        <a href="#galeria">Galeria</a>
         <a href="#cardapio">Cardápio</a>
       </nav>
       <p class="sidebar-note">Área de edição do site do restaurante</p>
@@ -946,6 +950,9 @@
               </div><span class="section-mark" aria-hidden="true">B</span>
             </div>
             <div class="fields">
+              <div class="field full">
+                <div class="photo-field-inline" data-photo-name="hero.webp"></div>
+              </div>
               <div class="field"><label for="hero-eyebrow">Selo acima do título (Hero)</label><input id="hero-eyebrow"
                   name="hero-eyebrow" data-conteudo="topo.heroSelo" placeholder="Bistrô 3 Irmãos · Desde 2020" maxlength="80"></div>
               <div class="field"><label for="headline">Título principal (Hero)</label><input id="headline"
@@ -1051,8 +1058,11 @@
             </div>
             <div class="repeat-list" style="margin-top:1rem">
               <div class="repeat-item">
-                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Destaque 1 — foto Prato 1</h3>
+                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Destaque 1</h3>
                 <div class="fields">
+                  <div class="field full">
+                    <div class="photo-field-inline" data-photo-name="prato-1.webp"></div>
+                  </div>
                   <div class="field full"><label for="dish-one">Nome do prato</label><input id="dish-one" name="dish-one"
                       data-conteudo="destaques.itens.0.titulo" placeholder="Nome do prato" maxlength="80"></div>
                   <div class="field full"><label for="dish-one-description">Descrição</label><textarea
@@ -1064,8 +1074,11 @@
                 </div>
               </div>
               <div class="repeat-item">
-                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Destaque 2 — foto Prato 2</h3>
+                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Destaque 2</h3>
                 <div class="fields">
+                  <div class="field full">
+                    <div class="photo-field-inline" data-photo-name="prato-2.webp"></div>
+                  </div>
                   <div class="field full"><label for="dish-two">Nome do prato</label><input id="dish-two" name="dish-two"
                       data-conteudo="destaques.itens.1.titulo" placeholder="Nome do prato" maxlength="80"></div>
                   <div class="field full"><label for="dish-two-description">Descrição</label><textarea
@@ -1077,8 +1090,11 @@
                 </div>
               </div>
               <div class="repeat-item">
-                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Destaque 3 — foto Prato 3</h3>
+                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Destaque 3</h3>
                 <div class="fields">
+                  <div class="field full">
+                    <div class="photo-field-inline" data-photo-name="prato-3.webp"></div>
+                  </div>
                   <div class="field full"><label for="dish-three">Nome do prato</label><input id="dish-three" name="dish-three"
                       data-conteudo="destaques.itens.2.titulo" placeholder="Nome do prato" maxlength="80"></div>
                   <div class="field full"><label for="dish-three-description">Descrição</label><textarea
@@ -1097,7 +1113,7 @@
             <div class="panel-heading">
               <div>
                 <h2 id="gallery-panel-title">Galeria</h2>
-                <p>Chamada da galeria e legenda de cada uma das 6 fotos (Galeria 1 a 6 em Fotos).</p>
+                <p>Chamada da galeria e as 6 fotos com suas respectivas legendas.</p>
               </div><span class="section-mark" aria-hidden="true">F</span>
             </div>
             <div class="fields">
@@ -1110,20 +1126,50 @@
               <div class="field full"><label for="gallery-text-input">Texto de apoio</label><textarea
                   id="gallery-text-input" name="gallery-text-input" data-conteudo="galeria.texto"
                   placeholder="Pratos reais, servidos por aqui..." maxlength="600"></textarea></div>
-              <div class="field"><label for="gallery-1-caption-input">Legenda da foto 1</label><input
-                  id="gallery-1-caption-input" data-conteudo="galeria.fotos.0.legenda" maxlength="140"></div>
-              <div class="field"><label for="gallery-2-caption-input">Legenda da foto 2</label><input
-                  id="gallery-2-caption-input" data-conteudo="galeria.fotos.1.legenda" maxlength="140"></div>
-              <div class="field"><label for="gallery-3-caption-input">Legenda da foto 3</label><input
-                  id="gallery-3-caption-input" data-conteudo="galeria.fotos.2.legenda" maxlength="140"></div>
-              <div class="field"><label for="gallery-4-caption-input">Legenda da foto 4</label><input
-                  id="gallery-4-caption-input" data-conteudo="galeria.fotos.3.legenda" maxlength="140"></div>
-              <div class="field"><label for="gallery-5-caption-input">Legenda da foto 5</label><input
-                  id="gallery-5-caption-input" data-conteudo="galeria.fotos.4.legenda" maxlength="140"></div>
-              <div class="field"><label for="gallery-6-caption-input">Legenda da foto 6</label><input
-                  id="gallery-6-caption-input" data-conteudo="galeria.fotos.5.legenda" maxlength="140"></div>
-              <div class="field full">
-                <p class="hint">A legenda aparece sobre a foto e também é usada como texto alternativo (acessibilidade).</p>
+            </div>
+
+            <div class="repeat-list" style="margin-top:1rem">
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">1</span>Foto 1 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-1.webp"></div></div>
+                  <div class="field full"><label for="gallery-1-caption-input">Legenda da foto 1</label><input id="gallery-1-caption-input" data-conteudo="galeria.fotos.0.legenda" maxlength="140"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">2</span>Foto 2 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-2.webp"></div></div>
+                  <div class="field full"><label for="gallery-2-caption-input">Legenda da foto 2</label><input id="gallery-2-caption-input" data-conteudo="galeria.fotos.1.legenda" maxlength="140"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">3</span>Foto 3 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-3.webp"></div></div>
+                  <div class="field full"><label for="gallery-3-caption-input">Legenda da foto 3</label><input id="gallery-3-caption-input" data-conteudo="galeria.fotos.2.legenda" maxlength="140"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">4</span>Foto 4 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-4.webp"></div></div>
+                  <div class="field full"><label for="gallery-4-caption-input">Legenda da foto 4</label><input id="gallery-4-caption-input" data-conteudo="galeria.fotos.3.legenda" maxlength="140"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">5</span>Foto 5 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-5.webp"></div></div>
+                  <div class="field full"><label for="gallery-5-caption-input">Legenda da foto 5</label><input id="gallery-5-caption-input" data-conteudo="galeria.fotos.4.legenda" maxlength="140"></div>
+                </div>
+              </div>
+              <div class="repeat-item">
+                <h3 class="repeat-item-head"><span class="repeat-index">6</span>Foto 6 da Galeria</h3>
+                <div class="fields">
+                  <div class="field full"><div class="photo-field-inline" data-photo-name="galeria-6.webp"></div></div>
+                  <div class="field full"><label for="gallery-6-caption-input">Legenda da foto 6</label><input id="gallery-6-caption-input" data-conteudo="galeria.fotos.5.legenda" maxlength="140"></div>
+                </div>
               </div>
             </div>
           </section>
@@ -1346,14 +1392,14 @@
           </section>
 
           <!-- K. Fotos -->
-          <section class="panel" id="fotos" aria-labelledby="photos-title">
+          <section class="panel" id="fotos" aria-labelledby="photos-title" hidden>
             <div class="panel-heading">
               <div>
                 <h2 id="photos-title">Fotos do site</h2>
-                <p>Escolha uma nova imagem para cada espaço. O painel recorta e redimensiona automaticamente (WebP) antes de enviar, para o site manter sempre o mesmo visual.</p>
+                <p>As fotos agora ficam diretamente em cada seção correspondente (Topo/Hero, Destaques e Galeria) para facilitar a edição!</p>
               </div><span class="section-mark" aria-hidden="true">K</span>
             </div>
-            <div class="photos" id="photos-grid"></div>
+            <div class="photos" id="photos-grid" hidden></div>
           </section>
 
           <div class="actions">

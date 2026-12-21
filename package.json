@@ -4,12 +4,14 @@
   "description": "Bistrô Definitivo - Site e Painel Admin",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "totp:setup": "node scripts/totp-setup.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
     "otplib": "^13.6.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
   }
 }

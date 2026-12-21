@@ -61,18 +61,66 @@ const loginForm = document.getElementById('login-form');
 
 if (loginForm) {
   const submitBtn = loginForm.querySelector('button[type="submit"]');
+  const msg = document.getElementById('msg');
+  const modes = [...loginForm.querySelectorAll('.auth-mode')];
+  const codeInput = document.getElementById('code');
+  const passwordInputs = [...loginForm.querySelectorAll('.auth-mode[data-mode="password"] input')];
+  const loginLead = document.getElementById('login-lead');
+  const methodHint = document.getElementById('method-hint');
+  let mode = 'password';
+
+  const setMode = (next) => {
+    mode = next;
+    modes.forEach(m => { m.hidden = m.dataset.mode !== next; });
+    passwordInputs.forEach(i => { i.required = next === 'password'; });
+    codeInput.required = next === 'totp';
+    if (submitBtn) {
+      submitBtn.textContent = next === 'totp' ? 'Entrar com o código' : 'Entrar no painel';
+      submitBtn.disabled = false;
+    }
+    if (loginLead) {
+      loginLead.textContent = next === 'totp'
+        ? 'Use o código de 6 dígitos gerado no seu app autenticador.'
+        : 'Entre com seu usuário e senha para editar os textos, as fotos e o cardápio do site.';
+    }
+    if (methodHint) methodHint.hidden = next === 'totp';
+    (next === 'totp' ? codeInput : passwordInputs[0]).focus();
+  };
+
+  if (codeInput) {
+    codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
+    });
+  }
+
+  fetch('/api/auth/status', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data?.method === 'totp') setMode('totp');
+      else {
+        setMode('password');
+        msg.textContent = 'Não foi possível confirmar o método de login. Recarregue a página.';
+      }
+    })
+    .catch(() => {
+      setMode('password');
+      msg.textContent = 'Não foi possível carregar o método de login. Recarregue a página.';
+    });
+
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = document.getElementById('msg');
     msg.textContent = '';
-    const user = document.getElementById('user').value.trim();
-    const password = document.getElementById('password').value;
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Entrando…'; }
     try {
-      const res = await fetch('/api/login', {
+      const isTotp = mode === 'totp';
+      const body = isTotp ? { code: codeInput.value } : {
+        user: document.getElementById('user').value.trim(),
+        password: document.getElementById('password').value
+      };
+      const res = await fetch(isTotp ? '/api/auth/totp' : '/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user, password })
+        body: JSON.stringify(body)
       });
       if (res.ok) {
         window.location.href = '/admin/';
@@ -80,26 +128,30 @@ if (loginForm) {
       }
       const err = await res.json().catch(() => ({}));
       msg.textContent = err.error || 'Falha no login';
+      if (isTotp && codeInput) codeInput.value = '';
     } catch {
       msg.textContent = 'Erro de conexão com o servidor';
     }
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Entrar no painel'; }
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = mode === 'totp' ? 'Entrar com o código' : 'Entrar no painel';
+    }
   });
 }
 
-if (document.getElementById('photos-grid')) {
+if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getElementById('photos-grid')) {
   // Caminho base: servidor serve /images/ de site/images/
   const IMG_BASE = '/images/';
 
   const PHOTO_CONFIG = [
-    { name: 'hero.webp', label: 'Foto de capa (Hero)', hint: 'Tela cheia da primeira seção. O recorte é feito no centro.', width: 1920, height: 1080, portrait: false },
-    { name: 'prato-1.webp', label: 'Prato 1 (Destaque)', hint: 'Foto do primeiro prato em destaque. O recorte é feito no centro.', width: 800, height: 1000, portrait: true },
-    { name: 'prato-2.webp', label: 'Prato 2 (Destaque)', hint: 'Foto do segundo prato em destaque. O recorte é feito no centro.', width: 800, height: 1000, portrait: true },
-    { name: 'prato-3.webp', label: 'Prato 3 (Destaque)', hint: 'Foto do terceiro prato em destaque. O recorte é feito no centro.', width: 800, height: 1000, portrait: true },
+    { name: 'hero.webp', label: 'Foto de capa (Hero)', hint: 'Tela cheia da primeira seção.', width: 1920, height: 1080, portrait: false },
+    { name: 'prato-1.webp', label: 'Foto do Prato 1', hint: 'Foto do primeiro prato em destaque.', width: 800, height: 1000, portrait: true },
+    { name: 'prato-2.webp', label: 'Foto do Prato 2', hint: 'Foto do segundo prato em destaque.', width: 800, height: 1000, portrait: true },
+    { name: 'prato-3.webp', label: 'Foto do Prato 3', hint: 'Foto do terceiro prato em destaque.', width: 800, height: 1000, portrait: true },
     ...[1, 2, 3, 4, 5, 6].map(n => ({
       name: `galeria-${n}.webp`,
-      label: `Galeria ${n}`,
-      hint: `Foto ${n} da galeria. O texto sobre a foto vem do painel “Galeria”.`,
+      label: `Foto ${n} da Galeria`,
+      hint: `Foto ${n} da galeria.`,
       width: 800,
       height: 1000,
       portrait: true
@@ -140,72 +192,89 @@ if (document.getElementById('photos-grid')) {
     setPreview(preview, cfg, IMG_BASE + cfg.name + '?v=' + Date.now(), 'Atual');
   }
 
+  function createPhotoField(cfg, idx) {
+    const field = document.createElement('div');
+    field.className = 'photo-field';
+
+    const preview = document.createElement('div');
+    preview.className = 'photo-preview' + (cfg.portrait ? ' is-portrait' : '');
+    preview.id = `preview-${idx}`;
+    setPreview(preview, cfg, IMG_BASE + cfg.name + '?v=' + Date.now(), 'Atual');
+
+    const label = document.createElement('label');
+    label.htmlFor = `photo-${idx}`;
+    label.textContent = cfg.label;
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = `photo-${idx}`;
+    input.name = `photo-${idx}`;
+    input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+    input.dataset.filename = cfg.name;
+
+    const hint = document.createElement('p');
+    hint.className = 'hint';
+    hint.textContent = `${cfg.hint} Saída: ${cfg.width}×${cfg.height} WebP.`;
+
+    const status = document.createElement('p');
+    status.className = 'photo-status';
+    status.setAttribute('role', 'status');
+    status.textContent = 'Nenhuma alteração';
+
+    field.append(preview, label, input, hint, status);
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      pending.delete(idx);
+      jobs.delete(idx);
+      status.className = 'photo-status';
+      if (!file) {
+        resetPreview(idx, cfg, preview);
+        status.textContent = 'Nenhuma alteração';
+        return;
+      }
+      status.textContent = 'Preparando imagem…';
+      const job = prepareUploadImage(file, cfg.width, cfg.height).then(blob => {
+        if (input.files[0] !== file) return;
+        if (previewUrls.has(idx)) URL.revokeObjectURL(previewUrls.get(idx));
+        const url = URL.createObjectURL(blob);
+        previewUrls.set(idx, url);
+        pending.set(idx, blob);
+        setPreview(preview, cfg, url, 'Nova');
+        status.textContent = `Pronta para salvar · ${cfg.width}×${cfg.height} · ${Math.round(blob.size / 1024)} KB`;
+      }).catch(err => {
+        if (input.files[0] === file) input.value = '';
+        resetPreview(idx, cfg, preview);
+        status.className = 'photo-status error';
+        status.textContent = err.message || 'Não foi possível preparar a imagem.';
+      });
+      jobs.set(idx, job);
+    });
+
+    return field;
+  }
+
   function renderPhotoFields() {
-    photosGrid.replaceChildren();
     previewUrls.forEach(url => URL.revokeObjectURL(url));
     previewUrls.clear();
     pending.clear();
     jobs.clear();
-    PHOTO_CONFIG.forEach((cfg, idx) => {
-      const field = document.createElement('div');
-      field.className = 'photo-field';
 
-      const preview = document.createElement('div');
-      preview.className = 'photo-preview' + (cfg.portrait ? ' is-portrait' : '');
-      preview.id = `preview-${idx}`;
-      setPreview(preview, cfg, IMG_BASE + cfg.name + '?v=' + Date.now(), 'Atual');
-
-      const label = document.createElement('label');
-      label.htmlFor = `photo-${idx}`;
-      label.textContent = cfg.label;
-
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.id = `photo-${idx}`;
-      input.name = `photo-${idx}`;
-      input.accept = 'image/jpeg,image/png,image/webp,image/gif';
-      input.dataset.filename = cfg.name;
-
-      const hint = document.createElement('p');
-      hint.className = 'hint';
-      hint.textContent = `${cfg.hint} Saída: ${cfg.width}×${cfg.height} WebP.`;
-
-      const status = document.createElement('p');
-      status.className = 'photo-status';
-      status.setAttribute('role', 'status');
-      status.textContent = 'Nenhuma alteração';
-
-      field.append(preview, label, input, hint, status);
-      photosGrid.appendChild(field);
-
-      input.addEventListener('change', () => {
-        const file = input.files[0];
-        pending.delete(idx);
-        jobs.delete(idx);
-        status.className = 'photo-status';
-        if (!file) {
-          resetPreview(idx, cfg, preview);
-          status.textContent = 'Nenhuma alteração';
-          return;
+    const inlineContainers = document.querySelectorAll('.photo-field-inline');
+    if (inlineContainers.length > 0) {
+      inlineContainers.forEach(container => {
+        const name = container.dataset.photoName;
+        const idx = PHOTO_CONFIG.findIndex(p => p.name === name);
+        if (idx !== -1) {
+          container.replaceChildren(createPhotoField(PHOTO_CONFIG[idx], idx));
         }
-        status.textContent = 'Preparando imagem…';
-        const job = prepareUploadImage(file, cfg.width, cfg.height).then(blob => {
-          if (input.files[0] !== file) return;
-          if (previewUrls.has(idx)) URL.revokeObjectURL(previewUrls.get(idx));
-          const url = URL.createObjectURL(blob);
-          previewUrls.set(idx, url);
-          pending.set(idx, blob);
-          setPreview(preview, cfg, url, 'Nova');
-          status.textContent = `Pronta para salvar · ${cfg.width}×${cfg.height} · ${Math.round(blob.size / 1024)} KB`;
-        }).catch(err => {
-          if (input.files[0] === file) input.value = '';
-          resetPreview(idx, cfg, preview);
-          status.className = 'photo-status error';
-          status.textContent = err.message || 'Não foi possível preparar a imagem.';
-        });
-        jobs.set(idx, job);
       });
-    });
+    } else if (photosGrid) {
+      photosGrid.replaceChildren();
+      PHOTO_CONFIG.forEach((cfg, idx) => {
+        photosGrid.appendChild(createPhotoField(cfg, idx));
+      });
+    }
   }
 
   function showMsg(text, isError = false) {
