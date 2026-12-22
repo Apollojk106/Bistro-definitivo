@@ -215,8 +215,9 @@ function requireAuthWithOrigin(req, res) {
 }
 
 // Validar SESSION_SECRET no boot
-if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret') {
-  console.error('ERRO: SESSION_SECRET não configurado ou inseguro. Defina no .env / Vercel.');
+const sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret || sessionSecret === 'dev-secret' || sessionSecret.length < 32) {
+  console.error('ERRO: SESSION_SECRET não configurado, inseguro ou muito curto (mín. 32 caracteres). Defina no .env / Vercel.');
   process.exit(1);
 }
 
@@ -305,8 +306,53 @@ function horarioValido(texto) {
   return Number(m[1]) < 24 && Number(m[2]) < 60 && Number(m[3]) < 24 && Number(m[4]) < 60 && b > a;
 }
 
+// Guard: chaves perigosas de prototype pollution
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasDangerousKeys(obj, path = '') {
+  if (!obj || typeof obj !== 'object') return false;
+  for (const key of Object.keys(obj)) {
+    if (DANGEROUS_KEYS.has(key)) return true;
+    if (obj[key] && typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
+      if (hasDangerousKeys(obj[key], `${path}.${key}`)) return true;
+    }
+  }
+  return false;
+}
+
+// Limites de profundidade e tamanho para JSON aninhado
+const MAX_DEPTH = 6;
+const MAX_STRING_LENGTH = 5000;
+const MAX_ARRAY_LENGTH = 50;
+const MAX_OBJECT_KEYS = 100;
+
+function checkDepthAndLimits(obj, depth = 0) {
+  if (depth > MAX_DEPTH) return 'Profundidade máxima do JSON excedida.';
+  if (Array.isArray(obj)) {
+    if (obj.length > MAX_ARRAY_LENGTH) return 'Array muito grande (máx. 50 itens).';
+    for (const item of obj) {
+      const err = checkDepthAndLimits(item, depth + 1);
+      if (err) return err;
+    }
+  } else if (obj && typeof obj === 'object') {
+    const keys = Object.keys(obj);
+    if (keys.length > MAX_OBJECT_KEYS) return 'Objeto com muitas chaves (máx. 100).';
+    for (const key of keys) {
+      const val = obj[key];
+      if (typeof val === 'string' && val.length > MAX_STRING_LENGTH) return `String muito longa (máx. ${MAX_STRING_LENGTH}).`;
+      const err = checkDepthAndLimits(val, depth + 1);
+      if (err) return err;
+    }
+  }
+  return null;
+}
+
 function validateConteudo(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return 'O conteúdo deve ser um objeto JSON.';
+  if (hasDangerousKeys(data)) return 'Chave inválida no payload (prototype pollution).';
+  const depthErr = checkDepthAndLimits(data);
+  if (depthErr) return depthErr;
+
   for (const key of Object.keys(data)) {
     if (!Object.prototype.hasOwnProperty.call(CONTEUDO_SCHEMA, key)) return `Seção desconhecida: "${key}".`;
   }
@@ -566,7 +612,7 @@ async function handler(req, res) {
       sendJson(res, 200, data);
     } catch (e) {
       console.error('/api/conteudo error:', e);
-      sendJson(res, 500, { error: e.message });
+      sendJson(res, 500, { error: 'Erro interno do servidor' });
     }
     return;
   }
@@ -587,7 +633,7 @@ async function handler(req, res) {
       sendJson(res, 200, data);
     } catch (e) {
       console.error('/api/cardapio error:', e);
-      sendJson(res, 500, { error: e.message });
+      sendJson(res, 500, { error: 'Erro interno do servidor' });
     }
     return;
   }
@@ -608,7 +654,7 @@ async function handler(req, res) {
       sendJson(res, 200, imgMap);
     } catch (e) {
       console.error('/api/imagens error:', e);
-      sendJson(res, 500, { error: e.message });
+      sendJson(res, 500, { error: 'Erro interno do servidor' });
     }
     return;
   }
@@ -631,7 +677,9 @@ async function handler(req, res) {
       sendJson(res, 200, { ok: true, versao: saved?.versao });
     } catch (e) {
       console.error('/api/conteudo PUT error:', e);
-      sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
+      const status = e.message === 'too_large' ? 413 : 500;
+      const msg = status === 413 ? 'Arquivo maior que 256 KB' : 'Erro interno do servidor';
+      sendJson(res, status, { error: msg });
     }
     return;
   }
@@ -674,7 +722,9 @@ async function handler(req, res) {
       sendJson(res, 200, { ok: true, versao: saved?.versao });
     } catch (e) {
       console.error('/api/cardapio PUT error:', e);
-      sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
+      const status = e.message === 'too_large' ? 413 : 500;
+      const msg = status === 413 ? 'Arquivo maior que 256 KB' : 'Erro interno do servidor';
+      sendJson(res, status, { error: msg });
     }
     return;
   }
@@ -696,7 +746,7 @@ async function handler(req, res) {
         return;
       }
       if (file.data.length > MAX_IMAGE_BYTES) { sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' }); return; }
-      const valid = validateUpload(file.data);
+      const valid = await validateUpload(file.data);
       if (!valid.ok) { sendJson(res, 400, { error: valid.error }); return; }
 
       // Processar imagem
@@ -721,7 +771,7 @@ async function handler(req, res) {
       sendJson(res, 200, { ok: true, filename, url: publicUrl });
     } catch (e) {
       console.error('/api/upload error:', e);
-      sendJson(res, 500, { error: e.message });
+      sendJson(res, 500, { error: 'Erro interno do servidor' });
     }
     return;
   }
@@ -739,7 +789,7 @@ async function handler(req, res) {
       const requested = parsed.fields.filename || (file && file.filename) || '';
       if (!file || !requested) { sendJson(res, 400, { error: 'Arquivo não fornecido' }); return; }
       if (file.data.length > MAX_IMAGE_BYTES) { sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' }); return; }
-      const valid = validateUpload(file.data);
+      const valid = await validateUpload(file.data);
       if (!valid.ok) { sendJson(res, 400, { error: valid.error }); return; }
 
       // Processar para cardápio (640x480)
@@ -753,7 +803,7 @@ async function handler(req, res) {
       sendJson(res, 200, { ok: true, path: publicUrl });
     } catch (e) {
       console.error('/api/cardapio/upload error:', e);
-      sendJson(res, 500, { error: e.message });
+      sendJson(res, 500, { error: 'Erro interno do servidor' });
     }
     return;
   }

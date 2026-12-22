@@ -1,6 +1,12 @@
-.env*
-node_modules
+.env
+.env.local
+.env.production
+.env.development
 .vercel
 cookies.txt
 payload.json
-site/images/SaveClip.App_*
+totp_code.json
+test_etag.txt
+node_modules
+*.log
+.DS_Store

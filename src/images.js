@@ -28,10 +28,10 @@ function detectFormat(buffer) {
 
 /**
  * Valida upload: formato, tamanho, magic bytes, não-animado.
- * Rejeita GIF, vídeo e SVG (SVG começa com "<?xml" ou "<svg").
+ * Rejeita GIF, vídeo, SVG (<?xml / <svg) e WebP animado (pages > 1).
  * Retorna { ok, format, error }.
  */
-function validateUpload(buffer, maxBytes = 2 * 1024 * 1024) {
+async function validateUpload(buffer, maxBytes = 2 * 1024 * 1024) {
   const size = buffer.length;
   if (size === 0) return { ok: false, error: "arquivo vazio" };
   if (size > maxBytes) return { ok: false, error: `tamanho ${Math.round(size / 1024)} KB > limite ${Math.round(maxBytes / 1024)} KB` };
@@ -43,6 +43,16 @@ function validateUpload(buffer, maxBytes = 2 * 1024 * 1024) {
     return { ok: false, error: "formato não reconhecido (não é JPEG/PNG/WebP)" };
   }
   if (fmt === "GIF") return { ok: false, error: "GIF não permitido" };
+
+  // Rejeitar WebP animado (sharp detecta pages/frames)
+  if (fmt === "WebP") {
+    try {
+      const meta = await sharp(buffer).metadata();
+      if (meta.pages && meta.pages > 1) return { ok: false, error: "WebP animado não permitido" };
+    } catch {
+      // se sharp falhar, prossegue (já validou magic bytes)
+    }
+  }
 
   return { ok: true, format: fmt };
 }
