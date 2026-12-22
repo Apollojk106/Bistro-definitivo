@@ -1,7 +1,9 @@
 // Carrega /api/conteudo (Firestore) com fallback para /admin/conteudo.json (local)
+// Cache localStorage: {versao, dados} -> paint imediato + revalidação background
 (() => {
   const API_URL = '/api/conteudo';
   const LOCAL_URL = '/admin/conteudo.json';
+  const CACHE_KEY = 'bistro-conteudo-cache';
   const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
   const byId = id => document.getElementById(id);
@@ -11,6 +13,31 @@
     if (typeof value !== 'string') return;
     const el = byId(id);
     if (el) el.textContent = value;
+  }
+
+  function readCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function writeCache(data, version) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ versao: version, dados: data, ts: Date.now() }));
+    } catch { /* ignore quota */ }
+  }
+
+  async function fetchWithEtag(url, cache) {
+    const headers = {};
+    if (cache?.versao) headers['If-None-Match'] = `"${cache.versao}"`;
+    const res = await fetch(url, { headers, cache: 'no-store' });
+    if (res.status === 304) return { data: null, version: cache.versao, fromCache: true };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const etag = res.headers.get('ETag');
+    const version = etag ? etag.replace(/^"|"$/g, '') : (data.versao || Date.now());
+    return { data, version, fromCache: false };
   }
 
   function safeHttpUrl(value) {
@@ -389,21 +416,33 @@
   }
 
   async function load() {
+    // 1. Paint imediato do cache localStorage (se houver)
+    const cache = readCache();
+    if (cache?.dados) {
+      apply(cache.dados);
+    }
+
+    // 2. Revalidação background
     try {
-      const res = await fetch(API_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      apply(data);
+      const { data, version, fromCache } = await fetchWithEtag(API_URL, cache);
+      if (!fromCache && data) {
+        apply(data);
+        writeCache(data, version);
+      } else if (fromCache && cache?.dados) {
+        // 304 - cache ainda válido, já aplicado
+      }
       return;
     } catch (e) {
       console.warn('API falhou, tentando fallback local:', e.message);
     }
+
     // Fallback local
     try {
       const res = await fetch(LOCAL_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       apply(data);
+      writeCache(data, data.versao || Date.now());
     } catch {
       /* mantém o conteúdo padrão do HTML */
     }

@@ -82,7 +82,7 @@
       body: JSON.stringify(menu)
     });
     if (res.status === 401) {
-      window.location.href = '/admin/login.html';
+      window.location.href = '/jk/login';
       throw new Error('Sessão expirada. Faça login novamente.');
     }
     if (!res.ok) {
@@ -459,7 +459,7 @@
           credentials: 'include'
         });
         if (res.status === 401) {
-          window.location.href = '/admin/login.html';
+          window.location.href = '/jk/login';
           throw new Error('Sessão expirada. Faça login novamente.');
         }
         const data = await res.json().catch(() => ({}));

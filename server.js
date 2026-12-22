@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const AuthManager = require('./auth');
 const { getConteudo, saveConteudo, getCardapio, saveCardapio, updateImagens, getImagens } = require('./src/firestore');
-const { validateUpload, processImage, uploadImage, imageKey } = require('./src/images');
+const { validateUpload, processImage, uploadImage, imageKey, deleteImage } = require('./src/images');
 
 
 function loadEnv() {
@@ -93,12 +93,6 @@ function requireAuth(req, res) {
   return payload;
 }
 
-function readOnlyOnVercel(res) {
-  if (!process.env.VERCEL) return false;
-  sendJson(res, 503, { error: 'Edição disponível apenas no servidor local.' });
-  return true;
-}
-
 function parseMultipart(buffer, boundary) {
   const boundaryBuffer = Buffer.from(`--${boundary}`);
   const result = { fields: {}, file: null };
@@ -172,6 +166,59 @@ const SITE_PHOTOS = new Set([
   'galeria-4.webp', 'galeria-5.webp', 'galeria-6.webp',
   'logo.webp',
 ]);
+
+// --- Rate limiting & segurança ---
+const LOGIN_MAX_ATTEMPTS = parseInt(process.env.LOGIN_MAX_ATTEMPTS || '5', 10);
+const LOGIN_BLOCK_MINUTES = parseInt(process.env.LOGIN_BLOCK_MINUTES || '15', 10);
+const GLOBAL_LOGIN_MAX_PER_MIN = 20; // limite global de falhas/min
+const GLOBAL_BLOCK_MINUTES = 15;
+
+// Rate limit por IP: Map<ip, { count, blockedUntil, lastFail }>
+const loginAttempts = new Map();
+// Rate limit global: array de timestamps das falhas recentes
+const globalFailures = [];
+
+function cleanupGlobalFailures() {
+  const cutoff = Date.now() - 60 * 1000;
+  while (globalFailures.length && globalFailures[0] < cutoff) globalFailures.shift();
+}
+
+function isGloballyBlocked() {
+  cleanupGlobalFailures();
+  return globalFailures.length >= GLOBAL_LOGIN_MAX_PER_MIN;
+}
+
+function recordGlobalFailure() {
+  globalFailures.push(Date.now());
+}
+
+function checkOrigin(req) {
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  if (!origin && !referer) return true; // requests sem origin (ex.: curl) passam
+  const host = req.headers.host;
+  try {
+    const allowed = origin ? new URL(origin).host === host : new URL(referer).host === host;
+    if (!allowed) console.warn("Origin/Referer mismatch:", { origin, referer, host });
+    return allowed;
+  } catch {
+    return false; // URL malformada
+  }
+}
+
+function requireAuthWithOrigin(req, res) {
+  if (!checkOrigin(req)) {
+    sendJson(res, 403, { error: 'Origem não permitida' });
+    return null;
+  }
+  return requireAuth(req, res);
+}
+
+// Validar SESSION_SECRET no boot
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'dev-secret') {
+  console.error('ERRO: SESSION_SECRET não configurado ou inseguro. Defina no .env / Vercel.');
+  process.exit(1);
+}
 
 async function readUploadBody(req, res) {
   try {
@@ -358,6 +405,10 @@ async function handler(req, res) {
       sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
       return;
     }
+    if (isGloballyBlocked()) {
+      sendJson(res, 429, { error: `Limite global excedido. Tente novamente em ${GLOBAL_BLOCK_MINUTES} minutos.` });
+      return;
+    }
     if (authManager.totpConfigured()) {
       sendJson(res, 403, { error: 'Login por senha desativado. Use o código do autenticador.' });
       return;
@@ -375,11 +426,15 @@ async function handler(req, res) {
       }
       if (user !== process.env.ADMIN_USER || !bcrypt.compareSync(pass, process.env.ADMIN_PASSWORD_HASH)) {
         authManager.registerFail(ip);
+        recordGlobalFailure();
         const entry = authManager.loginAttempts.get(ip);
         const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
+        // Backoff exponencial simples
+        const delay = Math.min(100 * Math.pow(2, (entry?.count || 0)), 2000);
         sendJson(res, 401, {
           error: 'Usuário ou senha incorretos',
-          remaining: remaining > 0 ? remaining : 0
+          remaining: remaining > 0 ? remaining : 0,
+          retryAfter: delay
         });
         return;
       }
@@ -406,6 +461,10 @@ async function handler(req, res) {
       sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
       return;
     }
+    if (isGloballyBlocked()) {
+      sendJson(res, 429, { error: `Limite global excedido. Tente novamente em ${GLOBAL_BLOCK_MINUTES} minutos.` });
+      return;
+    }
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -424,11 +483,14 @@ async function handler(req, res) {
       }
 
       authManager.registerFail(ip);
+      recordGlobalFailure();
       const entry = authManager.loginAttempts.get(ip);
       const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
+      const delay = Math.min(100 * Math.pow(2, (entry?.count || 0)), 2000);
       sendJson(res, 401, {
         error: 'Código inválido ou expirado',
-        remaining: remaining > 0 ? remaining : 0
+        remaining: remaining > 0 ? remaining : 0,
+        retryAfter: delay
       });
     } catch {
       sendJson(res, 400, { error: 'Requisição inválida' });
@@ -436,17 +498,38 @@ async function handler(req, res) {
     return;
   }
 
-  if (url === '/login' || url === '/login/') {
+  // --- ROTAS ADMIN (ocultas em /jk) ---
+  const ADMIN_PATH = '/jk';
+
+  // Redirects: rotas antigas de admin -> /
+  // Não redireciona arquivos estáticos (/admin/admin.js, /admin/*.css, etc.)
+  const isAdminRoute = url === '/admin' || url === '/admin/' || url === '/admin/index.html' || url === '/admin/login.html' || (url === '/admin/logout' && req.method === 'POST');
+  if (isAdminRoute || url === '/login' || url === '/login/') {
+    res.writeHead(302, { Location: '/' });
+    res.end();
+    return;
+  }
+
+  // /jk/login -> serve login.html
+  if (url === `${ADMIN_PATH}/login` || url === `${ADMIN_PATH}/login/`) {
     serveFile(res, path.join(PUBLIC_DIR, 'admin', 'login.html'));
     return;
   }
 
-  if (url === '/admin/login' || url === '/admin/login.html') {
-    serveFile(res, path.join(PUBLIC_DIR, 'admin', 'login.html'));
+  // /jk/admin -> serve admin.html (protegido)
+  if (url === `${ADMIN_PATH}/admin` || url === `${ADMIN_PATH}/admin/`) {
+    const payload = authManager.verifyToken(req);
+    if (!payload) {
+      res.writeHead(302, { Location: `${ADMIN_PATH}/login` });
+      res.end();
+      return;
+    }
+    serveFile(res, path.join(PUBLIC_DIR, 'admin', 'index.html'));
     return;
   }
 
-  if (url === '/admin/logout' && req.method === 'POST') {
+  // /jk/logout
+  if (url === `${ADMIN_PATH}/logout` && req.method === 'POST') {
     authManager.clearAuthCookie(res, req);
     sendJson(res, 200, { ok: true });
     return;
@@ -455,6 +538,7 @@ async function handler(req, res) {
   if (url === '/api/me' && req.method === 'GET') {
     const payload = authManager.verifyToken(req);
     if (!payload) { sendJson(res, 401, { error: 'Não autenticado' }); return; }
+    res.setHeader('Cache-Control', 'no-store');
     sendJson(res, 200, { user: payload.user || payload.name });
     return;
   }
@@ -469,7 +553,16 @@ async function handler(req, res) {
     try {
       const data = await getConteudo();
       if (!data) return sendJson(res, 404, { error: 'conteudo não encontrado' });
-      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      const version = data.versao || Date.now();
+      const etag = `"${version}"`;
+      // Se cliente tem versão igual -> 304
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300', ETag: etag });
+        res.end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');
+      res.setHeader('ETag', etag);
       sendJson(res, 200, data);
     } catch (e) {
       console.error('/api/conteudo error:', e);
@@ -482,7 +575,15 @@ async function handler(req, res) {
     try {
       const data = await getCardapio();
       if (!data) return sendJson(res, 404, { error: 'cardapio não encontrado' });
-      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      const version = data.versao || Date.now();
+      const etag = `"${version}"`;
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300', ETag: etag });
+        res.end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');
+      res.setHeader('ETag', etag);
       sendJson(res, 200, data);
     } catch (e) {
       console.error('/api/cardapio error:', e);
@@ -494,7 +595,16 @@ async function handler(req, res) {
   if (url === '/api/imagens' && req.method === 'GET') {
     try {
       const imgMap = await getImagens();
-      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      // Version baseada no conteúdo das imagens (hash simples)
+      const version = Object.keys(imgMap).length + '_' + JSON.stringify(imgMap).length;
+      const etag = `"${version}"`;
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { 'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300', ETag: etag });
+        res.end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');
+      res.setHeader('ETag', etag);
       sendJson(res, 200, imgMap);
     } catch (e) {
       console.error('/api/imagens error:', e);
@@ -506,8 +616,7 @@ async function handler(req, res) {
   // --- ADMIN APIs ---
   // PUT /api/conteudo — admin salva textos + preserva imagens existentes
   if (url === '/api/conteudo' && req.method === 'PUT') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
+    if (!requireAuthWithOrigin(req, res)) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -517,8 +626,9 @@ async function handler(req, res) {
       const existing = await getConteudo();
       const imagensExistentes = existing ? existing.imagens : {};
       const merged = { ...data, imagens: { ...imagensExistentes, ...(data.imagens || {}) } };
-      await saveConteudo(merged);
-      sendJson(res, 200, { ok: true });
+      const saved = await saveConteudo(merged);
+      res.setHeader('Cache-Control', 'no-store');
+      sendJson(res, 200, { ok: true, versao: saved?.versao });
     } catch (e) {
       console.error('/api/conteudo PUT error:', e);
       sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
@@ -528,15 +638,40 @@ async function handler(req, res) {
 
   // PUT /api/cardapio — admin salva cardápio
   if (url === '/api/cardapio' && req.method === 'PUT') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
+    if (!requireAuthWithOrigin(req, res)) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
       const error = validateCardapio(data);
       if (error) { sendJson(res, 400, { error }); return; }
-      await saveCardapio(data);
-      sendJson(res, 200, { ok: true });
+      // Deletar imagens órfãs do cardápio antigo
+      const existing = await getCardapio();
+      const oldImages = new Set();
+      if (existing) {
+        for (const cat of Object.values(existing)) {
+          if (cat && typeof cat === 'object') {
+            for (const item of Object.values(cat)) {
+              if (item?.imagem) oldImages.add(item.imagem);
+            }
+          }
+        }
+      }
+      const newImages = new Set();
+      for (const cat of Object.values(data)) {
+        if (cat && typeof cat === 'object') {
+          for (const item of Object.values(cat)) {
+            if (item?.imagem) newImages.add(item.imagem);
+          }
+        }
+      }
+      for (const oldUrl of oldImages) {
+        if (!newImages.has(oldUrl)) {
+          await deleteImage(oldUrl);
+        }
+      }
+      const saved = await saveCardapio(data);
+      res.setHeader('Cache-Control', 'no-store');
+      sendJson(res, 200, { ok: true, versao: saved?.versao });
     } catch (e) {
       console.error('/api/cardapio PUT error:', e);
       sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
@@ -546,8 +681,7 @@ async function handler(req, res) {
 
   // POST /api/upload — upload de foto do site (hero, prato, galeria, logo)
   if (url === '/api/upload' && req.method === 'POST') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
+    if (!requireAuthWithOrigin(req, res)) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -571,13 +705,19 @@ async function handler(req, res) {
       else if (filename.startsWith('logo')) sizeKey = 'logo';
       const webpBuffer = await processImage(file.data, sizeKey);
 
+      // Deletar imagem antiga do mesmo slot (se houver)
+      const existing = await getConteudo();
+      const oldUrl = existing?.imagens?.[filename];
+      if (oldUrl) await deleteImage(oldUrl);
+
       // Upload Supabase
       const destPath = `site/${imageKey(filename, webpBuffer)}`;
       const publicUrl = await uploadImage(webpBuffer, destPath);
 
       // Atualizar mapa de imagens no Firestore
-      await updateImagens({ [filename]: publicUrl });
+      const updated = await updateImagens({ [filename]: publicUrl });
 
+      res.setHeader('Cache-Control', 'no-store');
       sendJson(res, 200, { ok: true, filename, url: publicUrl });
     } catch (e) {
       console.error('/api/upload error:', e);
@@ -588,8 +728,7 @@ async function handler(req, res) {
 
   // POST /api/cardapio/upload — upload de imagem do cardápio
   if (url === '/api/cardapio/upload' && req.method === 'POST') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
+    if (!requireAuthWithOrigin(req, res)) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -610,6 +749,7 @@ async function handler(req, res) {
       const publicUrl = await uploadImage(webpBuffer, `cardapio/${filename}`);
 
       // Retornar path no formato que o front espera
+      res.setHeader('Cache-Control', 'no-store');
       sendJson(res, 200, { ok: true, path: publicUrl });
     } catch (e) {
       console.error('/api/cardapio/upload error:', e);
@@ -618,22 +758,17 @@ async function handler(req, res) {
     return;
   }
 
-  // ADMIN páginas
-  if (url === '/admin' || url === '/admin/' || url === '/admin/index.html') {
-    const payload = authManager.verifyToken(req);
-    const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
-    const adminPage = path.join(PUBLIC_DIR, 'admin', 'index.html');
-    if (!payload) {
-      serveFile(res, loginPage);
-    } else {
-      serveFile(res, adminPage);
-    }
-    return;
-  }
+  // Rota antiga /admin removida (agora usa /jk/admin)
 
+  // Bloquear acesso direto a rotas de admin (login, index), mas permitir assets estáticos (/admin/admin.js, /admin/*.css, etc.)
   if (url.startsWith('/admin/')) {
-    serveFile(res, path.join(PUBLIC_DIR, url));
-    return;
+    const ext = path.extname(url);
+    if (!ext || ext === '.html') {
+      res.writeHead(302, { Location: '/' });
+      res.end();
+      return;
+    }
+    // Assets com extensão conhecida (.js, .css, .png, etc.) passam para o static serving abaixo
   }
 
   if (url === '/cardapio' || url === '/cardapio/' || url === '/cardapio.html') {

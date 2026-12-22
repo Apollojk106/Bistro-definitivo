@@ -1,4 +1,5 @@
 // Renderiza o cardápio público a partir de /api/cardapio (Firestore) com fallback para /admin/cardapio/cardapio.json (local)
+// Cache localStorage: {versao, dados} -> paint imediato + revalidação background
 (() => {
   const content = document.getElementById('menu-content');
   const nav = document.getElementById('category-nav');
@@ -8,6 +9,7 @@
 
   const API_URL = '/api/cardapio';
   const LOCAL_URL = '/admin/cardapio/cardapio.json';
+  const CACHE_KEY = 'bistro-cardapio-cache';
   const priceFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   let menuData = null;
@@ -18,6 +20,31 @@
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  function readCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function writeCache(data, version) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ versao: version, dados: data, ts: Date.now() }));
+    } catch { /* ignore quota */ }
+  }
+
+  async function fetchWithEtag(url, cache) {
+    const headers = {};
+    if (cache?.versao) headers['If-None-Match'] = `"${cache.versao}"`;
+    const res = await fetch(url, { headers, cache: 'no-store' });
+    if (res.status === 304) return { data: null, version: cache.versao, fromCache: true };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const etag = res.headers.get('ETag');
+    const version = etag ? etag.replace(/^"|"$/g, '') : (data.versao || Date.now());
+    return { data, version, fromCache: false };
   }
 
   function normalize(text) {
@@ -158,17 +185,30 @@
   }
 
   async function loadMenu() {
-    showState('Carregando cardápio…');
-    try {
-      const res = await fetch(API_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      menuData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    // 1. Paint imediato do cache localStorage (se houver)
+    const cache = readCache();
+    if (cache?.dados) {
+      menuData = cache.dados;
       renderMenu(menuData, currentQuery);
-      return;
-    } catch {
-      console.warn('API falhou, tentando fallback local');
+    } else {
+      showState('Carregando cardápio…');
     }
+
+    // 2. Revalidação background
+    try {
+      const { data, version, fromCache } = await fetchWithEtag(API_URL, cache);
+      if (!fromCache && data) {
+        menuData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+        renderMenu(menuData, currentQuery);
+        writeCache(menuData, version);
+      } else if (fromCache && cache?.dados) {
+        // 304 - cache ainda válido, já aplicado
+      }
+      return;
+    } catch (e) {
+      console.warn('API falhou, tentando fallback local:', e.message);
+    }
+
     // Fallback local
     try {
       const res = await fetch(LOCAL_URL, { cache: 'no-store' });
@@ -176,9 +216,12 @@
       const data = await res.json();
       menuData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
       renderMenu(menuData, currentQuery);
+      writeCache(menuData, data.versao || Date.now());
     } catch {
-      menuData = null;
-      showState('Não foi possível carregar o cardápio agora.', true);
+      if (!menuData) {
+        menuData = null;
+        showState('Não foi possível carregar o cardápio agora.', true);
+      }
     }
   }
 

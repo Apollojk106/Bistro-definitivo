@@ -69,6 +69,9 @@ if (loginForm) {
   const methodHint = document.getElementById('method-hint');
   let mode = 'password';
 
+  const ADMIN_LOGIN_URL = '/jk/login';
+  const ADMIN_PANEL_URL = '/jk/admin';
+
   const setMode = (next) => {
     mode = next;
     modes.forEach(m => { m.hidden = m.dataset.mode !== next; });
@@ -123,7 +126,7 @@ if (loginForm) {
         body: JSON.stringify(body)
       });
       if (res.ok) {
-        window.location.href = '/admin/';
+        window.location.href = ADMIN_PANEL_URL;
         return;
       }
       const err = await res.json().catch(() => ({}));
@@ -315,13 +318,15 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     }
   }
 
+  const ADMIN_LOGIN_URL = '/jk/login';
+
   async function uploadPhoto(blob, filename) {
     const formData = new FormData();
     formData.append('file', blob, filename);
     formData.append('filename', filename);
     const res = await fetch('/api/upload', { method: 'POST', body: formData, credentials: 'include' });
     if (res.status === 401) {
-      window.location.href = '/admin/login.html';
+      window.location.href = ADMIN_LOGIN_URL;
       throw new Error('Sessão expirada. Faça login novamente.');
     }
     if (!res.ok) {
@@ -336,7 +341,7 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     const authRes = await fetch('/api/me', { credentials: 'include' });
     if (!authRes.ok) {
       showMsg('Sessão expirada. Faça login novamente.', true);
-      window.location.href = '/admin/login.html';
+      window.location.href = ADMIN_LOGIN_URL;
       return;
     }
 
@@ -393,9 +398,11 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     resetBtn();
   });
 
+  const ADMIN_LOGOUT_URL = '/jk/logout';
+
   document.getElementById('btn-logout').addEventListener('click', async () => {
-    await fetch('/admin/logout', { method: 'POST', credentials: 'include' });
-    window.location.href = '/admin/login.html';
+    await fetch(ADMIN_LOGOUT_URL, { method: 'POST', credentials: 'include' });
+    window.location.href = ADMIN_LOGIN_URL;
   });
 
   async function checkAuth() {
@@ -405,10 +412,10 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
         saveBtn.disabled = false;
         saveBtn.textContent = 'Salvar todas as alterações';
       } else {
-        window.location.href = '/admin/login.html';
+        window.location.href = ADMIN_LOGIN_URL;
       }
     } catch {
-      window.location.href = '/admin/login.html';
+      window.location.href = ADMIN_LOGIN_URL;
     }
   }
 

@@ -93,4 +93,40 @@ function imageKey(filename, buffer) {
   return `${nameWithoutExt}-${hash}.webp`;
 }
 
-module.exports = { detectFormat, validateUpload, processImage, uploadImage, imageKey };
+/**
+ * Deleta imagem do Supabase Storage.
+ * Aceita URL pública completa. Só apaga se host for o nosso bucket (segurança).
+ * Ignora 404 (já não existe). Retorna true se deletou, false se ignorou/erro.
+ */
+async function deleteImage(publicUrl) {
+  if (!publicUrl || typeof publicUrl !== "string") return false;
+  try {
+    const url = new URL(publicUrl);
+    const expectedHost = new URL(SUPABASE_URL).host;
+    if (url.host !== expectedHost) {
+      console.warn("deleteImage: URL de outro host, ignorando:", publicUrl);
+      return false;
+    }
+    // public URL: https://host/storage/v1/object/public/bucket/path
+    const parts = url.pathname.split("/");
+    const bucketIdx = parts.indexOf("public");
+    if (bucketIdx === -1 || bucketIdx + 2 >= parts.length) return false;
+    const bucket = parts[bucketIdx + 1];
+    if (bucket !== SUPABASE_BUCKET) return false;
+    const objectPath = parts.slice(bucketIdx + 2).join("/");
+    const delUrl = `${SUPABASE_URL}/storage/v1/object/${bucket}/${objectPath}`;
+    const res = await fetch(delUrl, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+    });
+    if (res.ok || res.status === 404) return true;
+    const txt = await res.text();
+    console.warn("deleteImage falhou:", res.status, txt);
+    return false;
+  } catch (e) {
+    console.warn("deleteImage erro:", e.message);
+    return false;
+  }
+}
+
+module.exports = { detectFormat, validateUpload, processImage, uploadImage, imageKey, deleteImage };
