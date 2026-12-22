@@ -1,10 +1,11 @@
-const AuthManager = require('./auth');
-const { detectImageExt, processAndSaveImage } = require('./imageProcessor');
-
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
+const AuthManager = require('./auth');
+const { getConteudo, saveConteudo, getCardapio, saveCardapio, updateImagens, getImagens } = require('./src/firestore');
+const { validateUpload, processImage, uploadImage, imageKey } = require('./src/images');
+const { v4: uuidv4 } = require('uuid');
 
 function loadEnv() {
   const envPath = path.join(__dirname, '.env');
@@ -22,19 +23,8 @@ function loadEnv() {
 }
 loadEnv();
 
-let bcrypt = null;
-try { bcrypt = require('bcryptjs'); } catch { }
-
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'site');
-const IMAGES_DIR = path.join(PUBLIC_DIR, 'images');
-const CARDAPIO_DIR = path.join(PUBLIC_DIR, 'admin', 'cardapio');
-const CARDAPIO_FILE = path.join(CARDAPIO_DIR, 'cardapio.json');
-const CARDAPIO_IMAGES_DIR = path.join(CARDAPIO_DIR, 'imagens');
-const CONTEUDO_FILE = path.join(PUBLIC_DIR, 'admin', 'conteudo.json');
-
-const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
 
 const authManager = new AuthManager();
 
@@ -145,7 +135,6 @@ function parseMultipart(buffer, boundary) {
 }
 
 function readBody(req, maxBytes) {
-  // Na Vercel o runtime pode já ter lido o stream e populado req.body.
   if (req.body !== undefined && req.body !== null) {
     const buf = Buffer.isBuffer(req.body) ? req.body
       : typeof req.body === 'string' ? Buffer.from(req.body)
@@ -175,28 +164,13 @@ function readBody(req, maxBytes) {
 const MAX_JSON_BYTES = 256 * 1024;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
-const ALLOWED_UPLOAD_EXTS = ['.webp', '.jpg', '.jpeg', '.png', '.gif'];
 const SITE_PHOTOS = new Set([
   'hero.webp',
   'prato-1.webp', 'prato-2.webp', 'prato-3.webp',
   'galeria-1.webp', 'galeria-2.webp', 'galeria-3.webp',
   'galeria-4.webp', 'galeria-5.webp', 'galeria-6.webp',
+  'logo.webp',
 ]);
-
-function normalizeExt(ext) {
-  return ext === '.jpeg' ? '.jpg' : ext;
-}
-
-function readMultipartReq(req, res) {
-  const contentType = req.headers['content-type'] || '';
-  if (!contentType.includes('multipart/form-data')) {
-    sendJson(res, 400, { error: 'Content-Type deve ser multipart/form-data' });
-    return null;
-  }
-  const boundary = contentType.split('boundary=')[1];
-  if (!boundary) { sendJson(res, 400, { error: 'Boundary não encontrado' }); return null; }
-  return boundary;
-}
 
 async function readUploadBody(req, res) {
   try {
@@ -208,6 +182,17 @@ async function readUploadBody(req, res) {
     });
     return null;
   }
+}
+
+function readMultipartReq(req, res) {
+  const contentType = req.headers['content-type'] || '';
+  if (!contentType.includes('multipart/form-data')) {
+    sendJson(res, 400, { error: 'Content-Type deve ser multipart/form-data' });
+    return null;
+  }
+  const boundary = contentType.split('boundary=')[1];
+  if (!boundary) { sendJson(res, 400, { error: 'Boundary não encontrado' }); return null; }
+  return boundary;
 }
 
 function validateCardapio(data) {
@@ -365,7 +350,7 @@ function validateConteudo(data) {
 async function handler(req, res) {
   const url = req.url.split('?')[0];
 
-  // LOGIN LOCAL
+  // LOGIN LOCAL (senha) - só se TOTP não configurado
   if (url === '/api/login' && req.method === 'POST') {
     const ip = authManager.getClientIp(req);
     if (authManager.isBlocked(ip)) {
@@ -382,11 +367,12 @@ async function handler(req, res) {
       const user = (data.user || '').trim();
       const pass = data.password || '';
 
-      if (!bcrypt || !ADMIN_PASSWORD_HASH) {
+      const bcrypt = require('bcryptjs');
+      if (!bcrypt || !process.env.ADMIN_PASSWORD_HASH) {
         sendJson(res, 500, { error: 'Servidor sem bcrypt ou hash configurado no .env' });
         return;
       }
-      if (user !== ADMIN_USER || !bcrypt.compareSync(pass, ADMIN_PASSWORD_HASH)) {
+      if (user !== process.env.ADMIN_USER || !bcrypt.compareSync(pass, process.env.ADMIN_PASSWORD_HASH)) {
         authManager.registerFail(ip);
         const entry = authManager.loginAttempts.get(ip);
         const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
@@ -430,7 +416,7 @@ async function handler(req, res) {
       }
       if (await authManager.verifyTotpCode(code)) {
         authManager.resetAttempts(ip);
-        const token = authManager.createToken({ user: ADMIN_USER, role: 'admin', method: 'totp' });
+        const token = authManager.createToken({ user: process.env.ADMIN_USER || 'admin', role: 'admin', method: 'totp' });
         authManager.setAuthCookie(res, token, req);
         sendJson(res, 200, { ok: true });
         return;
@@ -450,9 +436,7 @@ async function handler(req, res) {
   }
 
   if (url === '/login' || url === '/login/') {
-    const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
-    if (fs.existsSync(loginPage)) serveFile(res, loginPage);
-    else { res.writeHead(404); res.end('404'); }
+    serveFile(res, path.join(PUBLIC_DIR, 'admin', 'login.html'));
     return;
   }
 
@@ -479,7 +463,87 @@ async function handler(req, res) {
     return;
   }
 
-  // UPLOAD DE FOTOS DO SITE
+  // --- APIs PÚBLICAS ---
+  if (url === '/api/conteudo' && req.method === 'GET') {
+    try {
+      const data = await getConteudo();
+      if (!data) return sendJson(res, 404, { error: 'conteudo não encontrado' });
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      sendJson(res, 200, data);
+    } catch (e) {
+      console.error('/api/conteudo error:', e);
+      sendJson(res, 500, { error: e.message });
+    }
+    return;
+  }
+
+  if (url === '/api/cardapio' && req.method === 'GET') {
+    try {
+      const data = await getCardapio();
+      if (!data) return sendJson(res, 404, { error: 'cardapio não encontrado' });
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      sendJson(res, 200, data);
+    } catch (e) {
+      console.error('/api/cardapio error:', e);
+      sendJson(res, 500, { error: e.message });
+    }
+    return;
+  }
+
+  if (url === '/api/imagens' && req.method === 'GET') {
+    try {
+      const imgMap = await getImagens();
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      sendJson(res, 200, imgMap);
+    } catch (e) {
+      console.error('/api/imagens error:', e);
+      sendJson(res, 500, { error: e.message });
+    }
+    return;
+  }
+
+  // --- ADMIN APIs ---
+  // PUT /api/conteudo — admin salva textos + preserva imagens existentes
+  if (url === '/api/conteudo' && req.method === 'PUT') {
+    if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
+    try {
+      const body = await readBody(req, MAX_JSON_BYTES);
+      const data = JSON.parse(body.toString() || '{}');
+      const error = validateConteudo(data);
+      if (error) { sendJson(res, 400, { error }); return; }
+      // Merge: preserva imagens existentes do Firestore
+      const existing = await getConteudo();
+      const imagensExistentes = existing ? existing.imagens : {};
+      const merged = { ...data, imagens: { ...imagensExistentes, ...(data.imagens || {}) } };
+      await saveConteudo(merged);
+      sendJson(res, 200, { ok: true });
+    } catch (e) {
+      console.error('/api/conteudo PUT error:', e);
+      sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
+    }
+    return;
+  }
+
+  // PUT /api/cardapio — admin salva cardápio
+  if (url === '/api/cardapio' && req.method === 'PUT') {
+    if (!requireAuth(req, res)) return;
+    if (readOnlyOnVercel(res)) return;
+    try {
+      const body = await readBody(req, MAX_JSON_BYTES);
+      const data = JSON.parse(body.toString() || '{}');
+      const error = validateCardapio(data);
+      if (error) { sendJson(res, 400, { error }); return; }
+      await saveCardapio(data);
+      sendJson(res, 200, { ok: true });
+    } catch (e) {
+      console.error('/api/cardapio PUT error:', e);
+      sendJson(res, e.message === 'too_large' ? 413 : 500, { error: e.message });
+    }
+    return;
+  }
+
+  // POST /api/upload — upload de foto do site (hero, prato, galeria, logo)
   if (url === '/api/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
     if (readOnlyOnVercel(res)) return;
@@ -497,53 +561,31 @@ async function handler(req, res) {
         return;
       }
       if (file.data.length > MAX_IMAGE_BYTES) { sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' }); return; }
-      if (!detectImageExt(file.data)) {
-        sendJson(res, 400, { error: 'Imagem inválida.' });
-        return;
-      }
-      fs.mkdirSync(IMAGES_DIR, { recursive: true });
-      await processAndSaveImage(filename, file.data, IMAGES_DIR);
-      sendJson(res, 200, { ok: true, filename });
-    } catch {
-      sendJson(res, 500, { error: 'Erro interno no processamento' });
-    }
-    return;
-  }
+      const valid = validateUpload(file.data);
+      if (!valid.ok) { sendJson(res, 400, { error: valid.error }); return; }
 
-  if (url === '/api/cardapio' && req.method === 'PUT') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
-    try {
-      const body = await readBody(req, MAX_JSON_BYTES);
-      const data = JSON.parse(body.toString() || '{}');
-      const error = validateCardapio(data);
-      if (error) { sendJson(res, 400, { error }); return; }
-      fs.mkdirSync(CARDAPIO_DIR, { recursive: true });
-      fs.writeFileSync(CARDAPIO_FILE, JSON.stringify(data, null, 2) + '\n');
-      sendJson(res, 200, { ok: true });
+      // Processar imagem
+      let sizeKey = 'prato';
+      if (filename.startsWith('hero')) sizeKey = 'hero';
+      else if (filename.startsWith('logo')) sizeKey = 'logo';
+      const webpBuffer = await processImage(file.data, sizeKey);
+
+      // Upload Supabase
+      const destPath = `site/${imageKey(filename, webpBuffer)}`;
+      const publicUrl = await uploadImage(webpBuffer, destPath);
+
+      // Atualizar mapa de imagens no Firestore
+      await updateImagens({ [filename]: publicUrl });
+
+      sendJson(res, 200, { ok: true, filename, url: publicUrl });
     } catch (e) {
-      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: 'JSON inválido' });
+      console.error('/api/upload error:', e);
+      sendJson(res, 500, { error: e.message });
     }
     return;
   }
 
-  if (url === '/api/conteudo' && req.method === 'PUT') {
-    if (!requireAuth(req, res)) return;
-    if (readOnlyOnVercel(res)) return;
-    try {
-      const body = await readBody(req, MAX_JSON_BYTES);
-      const data = JSON.parse(body.toString() || '{}');
-      const error = validateConteudo(data);
-      if (error) { sendJson(res, 400, { error }); return; }
-      fs.mkdirSync(path.dirname(CONTEUDO_FILE), { recursive: true });
-      fs.writeFileSync(CONTEUDO_FILE, JSON.stringify(data, null, 2) + '\n');
-      sendJson(res, 200, { ok: true });
-    } catch (e) {
-      sendJson(res, e.message === 'too_large' ? 413 : 400, { error: 'JSON inválido' });
-    }
-    return;
-  }
-
+  // POST /api/cardapio/upload — upload de imagem do cardápio
   if (url === '/api/cardapio/upload' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
     if (readOnlyOnVercel(res)) return;
@@ -556,27 +598,26 @@ async function handler(req, res) {
       const file = parsed.file;
       const requested = parsed.fields.filename || (file && file.filename) || '';
       if (!file || !requested) { sendJson(res, 400, { error: 'Arquivo não fornecido' }); return; }
-      const ext = path.extname(requested).toLowerCase();
-      if (!ALLOWED_UPLOAD_EXTS.includes(ext)) {
-        sendJson(res, 400, { error: 'Formato não permitido.' });
-        return;
-      }
-      if (file.data.length > MAX_IMAGE_BYTES) {
-        sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' });
-        return;
-      }
-      const base = path.basename(requested, ext).replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
-      const safeFilename = base + '.webp';
-      fs.mkdirSync(CARDAPIO_IMAGES_DIR, { recursive: true });
-      await processAndSaveImage(safeFilename, file.data, CARDAPIO_IMAGES_DIR);
-      sendJson(res, 200, { ok: true, path: `/admin/cardapio/imagens/${safeFilename}` });
-    } catch {
-      sendJson(res, 500, { error: 'Erro interno no upload' });
+      if (file.data.length > MAX_IMAGE_BYTES) { sendJson(res, 400, { error: 'Arquivo maior que 2 MB.' }); return; }
+      const valid = validateUpload(file.data);
+      if (!valid.ok) { sendJson(res, 400, { error: valid.error }); return; }
+
+      // Processar para cardápio (640x480)
+      const webpBuffer = await processImage(file.data, 'cardapio');
+
+      const filename = imageKey(`prato-${uuidv4().slice(0, 6)}.webp`, webpBuffer);
+      const publicUrl = await uploadImage(webpBuffer, `cardapio/${filename}`);
+
+      // Retornar path no formato que o front espera
+      sendJson(res, 200, { ok: true, path: publicUrl });
+    } catch (e) {
+      console.error('/api/cardapio/upload error:', e);
+      sendJson(res, 500, { error: e.message });
     }
     return;
   }
 
-  // ADMIN
+  // ADMIN páginas
   if (url === '/admin' || url === '/admin/' || url === '/admin/index.html') {
     const payload = authManager.verifyToken(req);
     const loginPage = path.join(PUBLIC_DIR, 'admin', 'login.html');
@@ -630,7 +671,7 @@ async function handler(req, res) {
 
 if (require.main === module) {
   http.createServer(handler).listen(PORT, () => {
-    console.log(`Servidor modular rodando em http://localhost:${PORT}`);
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
   });
 }
 

@@ -5,13 +5,17 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "totp:setup": "node scripts/totp-setup.js"
+    "dev": "node server.js",
+    "totp:setup": "node scripts/totp-setup.js",
+    "migrate": "node scripts/migrate-to-cloud.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "firebase-admin": "^14.7.0",
     "jsonwebtoken": "^9.0.3",
     "otplib": "^13.6.0",
     "qrcode": "^1.5.4",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "uuid": "^14.0.3"
   }
 }

@@ -1,4 +1,4 @@
-// Renderiza o cardápio público a partir de /admin/cardapio/cardapio.json.
+// Renderiza o cardápio público a partir de /api/cardapio (Firestore) com fallback para /admin/cardapio/cardapio.json (local)
 (() => {
   const content = document.getElementById('menu-content');
   const nav = document.getElementById('category-nav');
@@ -6,7 +6,8 @@
   const searchStatus = document.getElementById('menu-search-status');
   if (!content || !nav) return;
 
-  const MENU_URL = '/admin/cardapio/cardapio.json';
+  const API_URL = '/api/cardapio';
+  const LOCAL_URL = '/admin/cardapio/cardapio.json';
   const priceFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   let menuData = null;
@@ -159,7 +160,18 @@
   async function loadMenu() {
     showState('Carregando cardápio…');
     try {
-      const res = await fetch(MENU_URL, { cache: 'no-store' });
+      const res = await fetch(API_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      menuData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      renderMenu(menuData, currentQuery);
+      return;
+    } catch {
+      console.warn('API falhou, tentando fallback local');
+    }
+    // Fallback local
+    try {
+      const res = await fetch(LOCAL_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       menuData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
@@ -170,31 +182,46 @@
     }
   }
 
+  // Mantém WhatsApp e endereço iguais aos do index (fonte: /api/conteudo com fallback local)
+  async function loadContato() {
+    const API_CONTEUDO = '/api/conteudo';
+    const LOCAL_CONTEUDO = '/admin/conteudo.json';
+    try {
+      let res = await fetch(API_CONTEUDO, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const r = data && data.restaurante;
+      if (r) applyContato(r);
+      return;
+    } catch {
+      console.warn('API conteudo falhou, tentando fallback local');
+    }
+    try {
+      const res = await fetch(LOCAL_CONTEUDO, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const r = data && data.restaurante;
+      if (r) applyContato(r);
+    } catch { /* mantém os valores padrão do HTML */ }
+  }
+
+  function applyContato(r) {
+    let digits = String(r.telefone || '').replace(/\D/g, '');
+    if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+    if (digits.length >= 10) {
+      const msg = String(r.mensagemWhatsapp || '').trim();
+      const href = 'https://wa.me/' + digits + (msg ? '?text=' + encodeURIComponent(msg) : '');
+      document.querySelectorAll('.js-whatsapp').forEach(link => { link.href = href; });
+    }
+    const endereco = document.getElementById('menu-topline-address');
+    if (endereco && String(r.endereco || '').trim()) endereco.textContent = r.endereco.trim();
+  }
+
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       currentQuery = searchInput.value;
       if (menuData) renderMenu(menuData, currentQuery);
     });
-  }
-
-  // Mantém WhatsApp e endereço iguais aos do index (fonte: /admin/conteudo.json).
-  async function loadContato() {
-    try {
-      const res = await fetch('/admin/conteudo.json', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      const r = data && data.restaurante;
-      if (!r) return;
-      let digits = String(r.telefone || '').replace(/\D/g, '');
-      if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
-      if (digits.length >= 10) {
-        const msg = String(r.mensagemWhatsapp || '').trim();
-        const href = 'https://wa.me/' + digits + (msg ? '?text=' + encodeURIComponent(msg) : '');
-        document.querySelectorAll('.js-whatsapp').forEach(link => { link.href = href; });
-      }
-      const endereco = document.getElementById('menu-topline-address');
-      if (endereco && String(r.endereco || '').trim()) endereco.textContent = r.endereco.trim();
-    } catch { /* mantém os valores padrão do HTML */ }
   }
 
   loadContato();

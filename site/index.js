@@ -1,6 +1,7 @@
-// Carrega /admin/conteudo.json e aplica no index: status aberto/fechado, WhatsApp, textos e listas.
+// Carrega /api/conteudo (Firestore) com fallback para /admin/conteudo.json (local)
 (() => {
-  const URL = '/admin/conteudo.json';
+  const API_URL = '/api/conteudo';
+  const LOCAL_URL = '/admin/conteudo.json';
   const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
   const byId = id => document.getElementById(id);
@@ -77,7 +78,6 @@
     return h + 'h' + (m ? String(m).padStart(2, '0') : '');
   }
 
-  // Dia da semana (0 = domingo) e minutos do dia no fuso de São Paulo.
   function agoraSaoPaulo() {
     try {
       const parts = new Intl.DateTimeFormat('en-US', {
@@ -132,6 +132,38 @@
     }));
   }
 
+  function applyImages(data) {
+    if (!data || !data.imagens) return;
+    const imgMap = data.imagens;
+    // Hero
+    if (imgMap['hero.webp']) {
+      const heroImg = byId('hero-img') || document.querySelector('.hero-img');
+      if (heroImg) heroImg.src = imgMap['hero.webp'];
+    }
+    // Logo (header + footer)
+    if (imgMap['logo.webp']) {
+      document.querySelectorAll('img[src*="logo"]').forEach(img => {
+        img.src = imgMap['logo.webp'];
+      });
+    }
+    // Pratos (destaques)
+    for (let i = 1; i <= 3; i++) {
+      const key = `prato-${i}.webp`;
+      if (imgMap[key]) {
+        const img = byId(`dish-${i}-img`);
+        if (img) img.src = imgMap[key];
+      }
+    }
+    // Galeria
+    for (let i = 1; i <= 6; i++) {
+      const key = `galeria-${i}.webp`;
+      if (imgMap[key]) {
+        const img = byId(`gallery-${i}-img`);
+        if (img) img.src = imgMap[key];
+      }
+    }
+  }
+
   function apply(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     const r = data.restaurante || {};
@@ -166,7 +198,7 @@
       if (topbar) topbar.classList.toggle('is-closed', !status.aberto);
     }
 
-    // WhatsApp: links gerais (topo, hero, como chegar, rodapé, botão flutuante)
+    // WhatsApp links
     if (whats) document.querySelectorAll('.js-whatsapp').forEach(link => { link.href = whats; });
     setText('header-whatsapp', topo.botaoTopo);
     setText('visit-whatsapp', topo.botaoTopo);
@@ -206,7 +238,7 @@
       setText(`stat-${n}-label`, numeros[chave + 'Rotulo']);
     });
 
-    // Destaques (cada prato com sua mensagem de WhatsApp)
+    // Destaques
     const destaques = data.destaques || {};
     setText('highlights-eyebrow', destaques.selo);
     setText('highlights-title', destaques.titulo);
@@ -248,7 +280,7 @@
       if (img) img.alt = legenda;
     }
 
-    // Depoimentos do Google (espaços vazios ficam ocultos)
+    // Depoimentos
     const dep = data.depoimentos || {};
     setText('reviews-eyebrow', dep.selo);
     setText('reviews-title', dep.titulo);
@@ -303,7 +335,7 @@
       setText(`faq-${i + 1}-a`, resposta);
     }
 
-    // Como chegar: endereço, horários, rota e mapa (carregado só ao clicar)
+    // Como chegar
     const loc = data.localizacao || {};
     setText('visit-eyebrow', loc.selo);
     setText('visit-title', loc.titulo);
@@ -351,13 +383,31 @@
       setText('footer-cnpj', cnpj ? 'CNPJ ' + cnpj : '');
       legal.hidden = !razao && !cnpj;
     }
+
+    // Imagens
+    applyImages(data);
   }
 
-  fetch(URL, { cache: 'no-store' })
-    .then(res => {
+  async function load() {
+    try {
+      const res = await fetch(API_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
-    .then(apply)
-    .catch(() => { /* mantém o conteúdo padrão do HTML */ });
+      const data = await res.json();
+      apply(data);
+      return;
+    } catch (e) {
+      console.warn('API falhou, tentando fallback local:', e.message);
+    }
+    // Fallback local
+    try {
+      const res = await fetch(LOCAL_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      apply(data);
+    } catch {
+      /* mantém o conteúdo padrão do HTML */
+    }
+  }
+
+  load();
 })();

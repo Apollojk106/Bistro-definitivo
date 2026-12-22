@@ -3,7 +3,7 @@
   const form = document.getElementById('admin-form');
   if (!form) return;
 
-  const URL = '/admin/conteudo.json';
+  const URL = '/api/conteudo';
   const fields = [...form.querySelectorAll('[data-conteudo]')];
   const loadMsg = document.getElementById('conteudo-load-msg');
   let loaded = false;

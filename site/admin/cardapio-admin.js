@@ -3,9 +3,9 @@
   const menuSection = document.getElementById('cardapio');
   if (!menuSection) return;
 
-  const MENU_URL = '/admin/cardapio/cardapio.json';
-  const IMAGE_WIDTH = 800;
-  const IMAGE_HEIGHT = 600;
+  const MENU_URL = '/api/cardapio';
+  const IMAGE_WIDTH = 640;
+  const IMAGE_HEIGHT = 480;
   const NEW_CATEGORY = '__nova_categoria__';
 
   const menuList = document.getElementById('menu-list');
@@ -174,7 +174,17 @@
       const res = await fetch(MENU_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      menu = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      // Filtra apenas categorias válidas (objetos com itens), descarta 'id' e lixo
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        menu = {};
+        for (const [cat, itens] of Object.entries(data)) {
+          if (itens && typeof itens === 'object' && !Array.isArray(itens)) {
+            menu[cat] = itens;
+          }
+        }
+      } else {
+        menu = {};
+      }
     } catch (err) {
       menu = {};
       showMenuMsg('Não foi possível carregar o cardápio.', true);

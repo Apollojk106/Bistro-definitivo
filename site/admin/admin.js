@@ -140,20 +140,36 @@ if (loginForm) {
 }
 
 if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getElementById('photos-grid')) {
-  // Caminho base: servidor serve /images/ de site/images/
-  const IMG_BASE = '/images/';
+  // Previews: usa o mapa { "nome.webp": "https://.../nome-hash.webp" } de /api/imagens
+  // e cai para /images/<nome> (local) quando não há mapa
+  let imageMapCache = null;
+  async function getImageMap() {
+    if (imageMapCache) return imageMapCache;
+    try {
+      const res = await fetch('/api/imagens', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          imageMapCache = data;
+          return data;
+        }
+      }
+    } catch {}
+    imageMapCache = {};
+    return {};
+  }
 
   const PHOTO_CONFIG = [
-    { name: 'hero.webp', label: 'Foto de capa (Hero)', hint: 'Tela cheia da primeira seção.', width: 1920, height: 1080, portrait: false },
-    { name: 'prato-1.webp', label: 'Foto do Prato 1', hint: 'Foto do primeiro prato em destaque.', width: 800, height: 1000, portrait: true },
-    { name: 'prato-2.webp', label: 'Foto do Prato 2', hint: 'Foto do segundo prato em destaque.', width: 800, height: 1000, portrait: true },
-    { name: 'prato-3.webp', label: 'Foto do Prato 3', hint: 'Foto do terceiro prato em destaque.', width: 800, height: 1000, portrait: true },
+    { name: 'hero.webp', label: 'Foto de capa (Hero)', hint: 'Tela cheia da primeira seção.', width: 1600, height: 900, portrait: false },
+    { name: 'prato-1.webp', label: 'Foto do Prato 1', hint: 'Foto do primeiro prato em destaque.', width: 720, height: 900, portrait: true },
+    { name: 'prato-2.webp', label: 'Foto do Prato 2', hint: 'Foto do segundo prato em destaque.', width: 720, height: 900, portrait: true },
+    { name: 'prato-3.webp', label: 'Foto do Prato 3', hint: 'Foto do terceiro prato em destaque.', width: 720, height: 900, portrait: true },
     ...[1, 2, 3, 4, 5, 6].map(n => ({
       name: `galeria-${n}.webp`,
       label: `Foto ${n} da Galeria`,
       hint: `Foto ${n} da galeria.`,
-      width: 800,
-      height: 1000,
+      width: 720,
+      height: 900,
       portrait: true
     }))
   ];
@@ -169,7 +185,7 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
   const jobs = new Map();       // idx -> Promise do processamento em andamento
   const previewUrls = new Map(); // idx -> objectURL do preview processado
 
-  function setPreview(preview, cfg, src, badge) {
+  async function setPreview(preview, cfg, src, badge) {
     preview.replaceChildren();
     if (badge) {
       const b = document.createElement('span');
@@ -183,23 +199,27 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     preview.appendChild(img);
   }
 
-  function resetPreview(idx, cfg, preview) {
+  async function resetPreview(idx, cfg, preview) {
     pending.delete(idx);
     if (previewUrls.has(idx)) {
       URL.revokeObjectURL(previewUrls.get(idx));
       previewUrls.delete(idx);
     }
-    setPreview(preview, cfg, IMG_BASE + cfg.name + '?v=' + Date.now(), 'Atual');
+    const map = await getImageMap();
+    const src = map[cfg.name] || '/images/' + cfg.name + '?v=' + Date.now();
+    await setPreview(preview, cfg, src, 'Atual');
   }
 
-  function createPhotoField(cfg, idx) {
+  async function createPhotoField(cfg, idx) {
     const field = document.createElement('div');
     field.className = 'photo-field';
 
     const preview = document.createElement('div');
     preview.className = 'photo-preview' + (cfg.portrait ? ' is-portrait' : '');
     preview.id = `preview-${idx}`;
-    setPreview(preview, cfg, IMG_BASE + cfg.name + '?v=' + Date.now(), 'Atual');
+    const map = await getImageMap();
+    const src = map[cfg.name] || '/images/' + cfg.name + '?v=' + Date.now();
+    await setPreview(preview, cfg, src, 'Atual');
 
     const label = document.createElement('label');
     label.htmlFor = `photo-${idx}`;
@@ -209,7 +229,7 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     input.type = 'file';
     input.id = `photo-${idx}`;
     input.name = `photo-${idx}`;
-    input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+    input.accept = 'image/jpeg,image/png,image/webp';
     input.dataset.filename = cfg.name;
 
     const hint = document.createElement('p');
@@ -254,7 +274,7 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     return field;
   }
 
-  function renderPhotoFields() {
+  async function renderPhotoFields() {
     previewUrls.forEach(url => URL.revokeObjectURL(url));
     previewUrls.clear();
     pending.clear();
@@ -262,18 +282,18 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
 
     const inlineContainers = document.querySelectorAll('.photo-field-inline');
     if (inlineContainers.length > 0) {
-      inlineContainers.forEach(container => {
+      for (const container of inlineContainers) {
         const name = container.dataset.photoName;
         const idx = PHOTO_CONFIG.findIndex(p => p.name === name);
         if (idx !== -1) {
-          container.replaceChildren(createPhotoField(PHOTO_CONFIG[idx], idx));
+          container.replaceChildren(await createPhotoField(PHOTO_CONFIG[idx], idx));
         }
-      });
+      }
     } else if (photosGrid) {
       photosGrid.replaceChildren();
-      PHOTO_CONFIG.forEach((cfg, idx) => {
-        photosGrid.appendChild(createPhotoField(cfg, idx));
-      });
+      for (const [idx, cfg] of PHOTO_CONFIG.entries()) {
+        photosGrid.appendChild(await createPhotoField(cfg, idx));
+      }
     }
   }
 
@@ -392,7 +412,9 @@ if (document.querySelectorAll('.photo-field-inline').length > 0 || document.getE
     }
   }
 
-  renderPhotoFields();
-  checkApi();
-  checkAuth();
+  (async () => {
+    await renderPhotoFields();
+    checkApi();
+    await checkAuth();
+  })();
 }

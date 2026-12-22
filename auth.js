@@ -53,7 +53,15 @@ class AuthManager {
     const out = {};
     header.split(';').forEach(p => {
       const i = p.indexOf('=');
-      if (i > -1) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+      if (i > -1) {
+        const key = p.slice(0, i).trim();
+        const raw = p.slice(i + 1).trim();
+        try {
+          out[key] = decodeURIComponent(raw);
+        } catch {
+          out[key] = raw;
+        }
+      }
     });
     return out;
   }
