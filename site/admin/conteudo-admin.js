@@ -14,19 +14,25 @@
 
   function setPath(obj, path, value) {
     const keys = path.split('.');
-    let node = obj;
-    keys.forEach((key, index) => {
+    // Guarda contra __proto__, constructor e prototype pollution
+    if (keys.some(key => key === '__proto__' || key === 'constructor' || key === 'prototype')) return;
+
+    function assign(node, index) {
+      const key = keys[index];
       if (index === keys.length - 1) {
         node[key] = value;
         return;
       }
       const nextIsIndex = /^\d+$/.test(keys[index + 1]);
-      const current = node[key];
+      let current = Object.prototype.hasOwnProperty.call(node, key) ? node[key] : undefined;
       if (!current || typeof current !== 'object' || Array.isArray(current) !== nextIsIndex) {
-        node[key] = nextIsIndex ? [] : {};
+        current = nextIsIndex ? [] : {};
+        node[key] = current;
       }
-      node = node[key];
-    });
+      assign(current, index + 1);
+    }
+
+    assign(obj, 0);
   }
 
   function collect() {

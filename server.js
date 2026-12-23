@@ -2,7 +2,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
 const AuthManager = require('./auth');
 const { getConteudo, saveConteudo, getCardapio, saveCardapio, updateImagens, getImagens } = require('./src/firestore');
 const { validateUpload, processImage, uploadImage, imageKey, deleteImage } = require('./src/images');
@@ -46,13 +45,20 @@ const MIME_TYPES = {
   '.ttf': 'font/ttf',
 };
 
+// Valida a URL do estático e devolve só caminho seguro dentro de site/ (sem '..', '\' ou ':').
+function sanitizeStaticPath(url) {
+  if (!/^\/\w[\w./-]*$/.test(url) || /(^|\/)\.\.(\/|$)/.test(url)) return null;
+  return url;
+}
+
 function getMimeType(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   return MIME_TYPES[ext] || 'application/octet-stream';
 }
 
 function serveFile(res, filePath) {
-  const resolved = path.resolve(filePath);
+  // filePath vem de rotas internas controladas; o prefixo é conferido depois do normalize.
+  const resolved = path.normalize(filePath);
   if (resolved !== PUBLIC_DIR && !resolved.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403 - Acesso negado');
@@ -84,8 +90,8 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
-function requireAuth(req, res) {
-  const payload = authManager.verifyToken(req);
+async function requireAuth(req, res) {
+  const payload = await authManager.verifyToken(req);
   if (!payload) {
     sendJson(res, 401, { error: 'Não autenticado' });
     return null;
@@ -168,13 +174,7 @@ const SITE_PHOTOS = new Set([
 ]);
 
 // --- Rate limiting & segurança ---
-const LOGIN_MAX_ATTEMPTS = parseInt(process.env.LOGIN_MAX_ATTEMPTS || '5', 10);
-const LOGIN_BLOCK_MINUTES = parseInt(process.env.LOGIN_BLOCK_MINUTES || '15', 10);
 const GLOBAL_LOGIN_MAX_PER_MIN = 20; // limite global de falhas/min
-const GLOBAL_BLOCK_MINUTES = 15;
-
-// Rate limit por IP: Map<ip, { count, blockedUntil, lastFail }>
-const loginAttempts = new Map();
 // Rate limit global: array de timestamps das falhas recentes
 const globalFailures = [];
 
@@ -206,7 +206,7 @@ function checkOrigin(req) {
   }
 }
 
-function requireAuthWithOrigin(req, res) {
+async function requireAuthWithOrigin(req, res) {
   if (!checkOrigin(req)) {
     sendJson(res, 403, { error: 'Origem não permitida' });
     return null;
@@ -447,12 +447,8 @@ async function handler(req, res) {
   // LOGIN LOCAL (senha) - só se TOTP não configurado
   if (url === '/api/login' && req.method === 'POST') {
     const ip = authManager.getClientIp(req);
-    if (authManager.isBlocked(ip)) {
-      sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
-      return;
-    }
     if (isGloballyBlocked()) {
-      sendJson(res, 429, { error: `Limite global excedido. Tente novamente em ${GLOBAL_BLOCK_MINUTES} minutos.` });
+      sendJson(res, 429, { error: 'Limite global excedido. Tente novamente em 1 minuto.' });
       return;
     }
     if (authManager.totpConfigured()) {
@@ -470,22 +466,24 @@ async function handler(req, res) {
         sendJson(res, 500, { error: 'Servidor sem bcrypt ou hash configurado no .env' });
         return;
       }
+      const attempt = await authManager.registerAttempt(ip);
+      if (attempt.blocked) {
+        sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
+        return;
+      }
       if (user !== process.env.ADMIN_USER || !bcrypt.compareSync(pass, process.env.ADMIN_PASSWORD_HASH)) {
-        authManager.registerFail(ip);
         recordGlobalFailure();
-        const entry = authManager.loginAttempts.get(ip);
-        const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
         // Backoff exponencial simples
-        const delay = Math.min(100 * Math.pow(2, (entry?.count || 0)), 2000);
+        const delay = Math.min(100 * Math.pow(2, attempt.count), 2000);
         sendJson(res, 401, {
           error: 'Usuário ou senha incorretos',
-          remaining: remaining > 0 ? remaining : 0,
+          remaining: attempt.remaining,
           retryAfter: delay
         });
         return;
       }
 
-      authManager.resetAttempts(ip);
+      await authManager.resetAttempts(ip);
       const token = authManager.createToken({ user, role: 'admin' });
       authManager.setAuthCookie(res, token, req);
       sendJson(res, 200, { ok: true });
@@ -503,12 +501,8 @@ async function handler(req, res) {
 
   if (url === '/api/auth/totp' && req.method === 'POST') {
     const ip = authManager.getClientIp(req);
-    if (authManager.isBlocked(ip)) {
-      sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
-      return;
-    }
     if (isGloballyBlocked()) {
-      sendJson(res, 429, { error: `Limite global excedido. Tente novamente em ${GLOBAL_BLOCK_MINUTES} minutos.` });
+      sendJson(res, 429, { error: 'Limite global excedido. Tente novamente em 1 minuto.' });
       return;
     }
     try {
@@ -520,22 +514,24 @@ async function handler(req, res) {
         sendJson(res, 400, { error: 'Login por autenticador desativado no servidor.' });
         return;
       }
+      const attempt = await authManager.registerAttempt(ip);
+      if (attempt.blocked) {
+        sendJson(res, 429, { error: `Muitas tentativas. Tente novamente em ${authManager.loginBlockMinutes} minutos.` });
+        return;
+      }
       if (await authManager.verifyTotpCode(code)) {
-        authManager.resetAttempts(ip);
+        await authManager.resetAttempts(ip);
         const token = authManager.createToken({ user: process.env.ADMIN_USER || 'admin', role: 'admin', method: 'totp' });
         authManager.setAuthCookie(res, token, req);
         sendJson(res, 200, { ok: true });
         return;
       }
 
-      authManager.registerFail(ip);
       recordGlobalFailure();
-      const entry = authManager.loginAttempts.get(ip);
-      const remaining = authManager.loginMaxAttempts - (entry?.count || 0);
-      const delay = Math.min(100 * Math.pow(2, (entry?.count || 0)), 2000);
+      const delay = Math.min(100 * Math.pow(2, attempt.count), 2000);
       sendJson(res, 401, {
         error: 'Código inválido ou expirado',
-        remaining: remaining > 0 ? remaining : 0,
+        remaining: attempt.remaining,
         retryAfter: delay
       });
     } catch {
@@ -564,7 +560,7 @@ async function handler(req, res) {
 
   // /jk/admin -> serve admin.html (protegido)
   if (url === `${ADMIN_PATH}/admin` || url === `${ADMIN_PATH}/admin/`) {
-    const payload = authManager.verifyToken(req);
+    const payload = await authManager.verifyToken(req);
     if (!payload) {
       res.writeHead(302, { Location: `${ADMIN_PATH}/login` });
       res.end();
@@ -576,13 +572,14 @@ async function handler(req, res) {
 
   // /jk/logout
   if (url === `${ADMIN_PATH}/logout` && req.method === 'POST') {
+    await authManager.revokeToken(req);
     authManager.clearAuthCookie(res, req);
     sendJson(res, 200, { ok: true });
     return;
   }
 
   if (url === '/api/me' && req.method === 'GET') {
-    const payload = authManager.verifyToken(req);
+    const payload = await authManager.verifyToken(req);
     if (!payload) { sendJson(res, 401, { error: 'Não autenticado' }); return; }
     res.setHeader('Cache-Control', 'no-store');
     sendJson(res, 200, { user: payload.user || payload.name });
@@ -662,7 +659,7 @@ async function handler(req, res) {
   // --- ADMIN APIs ---
   // PUT /api/conteudo — admin salva textos + preserva imagens existentes
   if (url === '/api/conteudo' && req.method === 'PUT') {
-    if (!requireAuthWithOrigin(req, res)) return;
+    if (!(await requireAuthWithOrigin(req, res))) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -686,7 +683,7 @@ async function handler(req, res) {
 
   // PUT /api/cardapio — admin salva cardápio
   if (url === '/api/cardapio' && req.method === 'PUT') {
-    if (!requireAuthWithOrigin(req, res)) return;
+    if (!(await requireAuthWithOrigin(req, res))) return;
     try {
       const body = await readBody(req, MAX_JSON_BYTES);
       const data = JSON.parse(body.toString() || '{}');
@@ -731,7 +728,7 @@ async function handler(req, res) {
 
   // POST /api/upload — upload de foto do site (hero, prato, galeria, logo)
   if (url === '/api/upload' && req.method === 'POST') {
-    if (!requireAuthWithOrigin(req, res)) return;
+    if (!(await requireAuthWithOrigin(req, res))) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -778,7 +775,7 @@ async function handler(req, res) {
 
   // POST /api/cardapio/upload — upload de imagem do cardápio
   if (url === '/api/cardapio/upload' && req.method === 'POST') {
-    if (!requireAuthWithOrigin(req, res)) return;
+    if (!(await requireAuthWithOrigin(req, res))) return;
     const boundary = readMultipartReq(req, res);
     if (!boundary) return;
     const buffer = await readUploadBody(req, res);
@@ -837,8 +834,17 @@ async function handler(req, res) {
   }
 
   let filePath;
-  if (url === '/' || url === '') filePath = path.join(PUBLIC_DIR, 'index.html');
-  else filePath = path.join(PUBLIC_DIR, url);
+  if (url === '/' || url === '') {
+    filePath = path.join(PUBLIC_DIR, 'index.html');
+  } else {
+    const cleanUrl = sanitizeStaticPath(url);
+    if (!cleanUrl) {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('400 - URL inválida');
+      return;
+    }
+    filePath = path.join(PUBLIC_DIR, cleanUrl);
+  }
 
   fs.stat(filePath, (err, stats) => {
     if (!err && stats.isFile()) {
@@ -856,6 +862,8 @@ async function handler(req, res) {
 }
 
 if (require.main === module) {
+  // Terminação TLS/HTTPS é feita na borda pela Vercel; servidor local HTTP é esperado para dev.
+  // nosemgrep: problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server
   http.createServer(handler).listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
   });

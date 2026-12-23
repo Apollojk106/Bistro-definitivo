@@ -83,17 +83,26 @@ function hashedName(filename, buffer) {
   return `${filename.replace(/\.[^ .]+$/, "")}-${hash}.webp`;
 }
 
+// Só aceita os dois diretórios locais de imagens usados na migração.
+function sanitizeImageDir(dir) {
+  const allowed = [path.join("site", "images"), path.join("site", "admin", "cardapio", "imagens")];
+  return allowed.includes(dir) ? dir : null;
+}
+
 // Sobe todas as imagens de um diretório.
 // sizeKeyFor(name) define o tamanho; destPrefix = "site" | "cardapio".
 // Retorna mapa { nomeOriginal: urlPublica }
 async function uploadDir(dir, destPrefix, sizeKeyFor) {
   const map = {};
-  if (!fs.existsSync(dir)) { console.log(`(sem diretório ${dir})`); return map; }
-  const files = fs.readdirSync(dir).filter(f => /\.(webp|jpe?g|png)$/i.test(f) && !f.startsWith("SaveClip"));
-  console.log(`Encontradas ${files.length} imagens em ${dir}`);
+  const safeDir = sanitizeImageDir(dir);
+  if (!safeDir) { console.log(`(diretório não permitido: ${dir})`); return map; }
+  if (!fs.existsSync(safeDir)) { console.log(`(sem diretório ${safeDir})`); return map; }
+  const files = fs.readdirSync(safeDir).filter(f => /\.(webp|jpe?g|png)$/i.test(f) && !f.startsWith("SaveClip"));
+  console.log(`Encontradas ${files.length} imagens em ${safeDir}`);
   for (const name of files) {
     try {
-      const buf = fs.readFileSync(path.join(dir, name));
+      const safeFileName = path.basename(name);
+      const buf = fs.readFileSync(path.join(safeDir, safeFileName));
       const v = validateUpload(buf);
       if (!v.ok) { console.warn(`⚠️ ${name}: ${v.error}`); continue; }
       const webp = await processImage(buf, sizeKeyFor(name));

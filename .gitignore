@@ -5,3 +5,8 @@ node_modules/
 .env*
 !.env.example
 site/images/SaveClip.App_*
+
+resultados-analise.json
+cookies.txt
+totp_code.json
+scripts/smoke-auth.mjs
